@@ -28,7 +28,7 @@ pub enum ErrorType {
 }
 
 #[derive(Debug, Serialize, Clone, ToSchema)]
-pub struct ReframeError {
+pub struct mt2mxError {
     /// Type of error
     pub error_type: ErrorType,
     /// Error code for programmatic handling
@@ -40,13 +40,13 @@ pub struct ReframeError {
     pub field: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub location: Option<String>,
-    /// Box the details field to keep ReframeError size small
+    /// Box the details field to keep mt2mxError size small
     #[serde(skip_serializing_if = "Option::is_none")]
     pub details: Option<Box<Value>>,
 }
 
 // Helper methods for creating common error types
-impl ReframeError {
+impl mt2mxError {
     pub fn transformation_error(code: &str, message: String) -> Self {
         Self {
             error_type: ErrorType::Transformation,

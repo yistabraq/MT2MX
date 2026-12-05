@@ -1,0 +1,27 @@
+info:
+  name: 02 Validate MT103
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/validate"
+  headers:
+    - name: x-api-key
+      value: "{{apiKeyA}}"
+  body:
+    type: json
+    data: |-
+      {
+        "message": "{1:F01BANKBEBBAXXX0000000000}{2:O1030800230714BANKDEFFAXXX00000000002307141600N}{3:{108:MT103 001}}{4:\n:20:REF123456789\n:23B:CRED\n:32A:230714USD1000,00\n:50K:/12345678\nJOHN DOE\n123 MAIN ST\nNEW YORK NY 10001 US\n:59:/98765432\nJANE SMITH\n456 HIGH ST\nLONDON EC1A 1BB GB\n:71A:OUR\n-}{5:{MAC:12345678}{CHK:123456789ABC}}",
+        "debug": false,
+        "canonical": false,
+        "business_validation": true
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

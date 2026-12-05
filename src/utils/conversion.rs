@@ -17,7 +17,7 @@ use super::errors::DatabaseError;
 /// # Examples
 /// ```
 /// use mongodb::bson::Bson;
-/// use reframe::utils::conversion::bson_to_json;
+/// use mt2mx::utils::conversion::bson_to_json;
 ///
 /// let bson = Bson::String("test".to_string());
 /// let json = bson_to_json(&bson).unwrap();
@@ -34,7 +34,7 @@ pub fn bson_to_json(bson: &Bson) -> Result<JsonValue, DatabaseError> {
 /// # Examples
 /// ```
 /// use serde_json::json;
-/// use reframe::utils::conversion::json_to_bson;
+/// use mt2mx::utils::conversion::json_to_bson;
 ///
 /// let json = json!({"key": "value"});
 /// let bson = json_to_bson(&json).unwrap();

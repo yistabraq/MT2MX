@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Performance Testing Suite for Reframe
+Performance Testing Suite for mt2mx
 =====================================
 
 This script performs comprehensive performance testing to measure metrics before
@@ -71,7 +71,7 @@ except ImportError:
 # Import shared components from test_scenarios.py if available
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 try:
-    from test_scenarios import APIEndpoints, ReframeAPIClient
+    from test_scenarios import APIEndpoints, mt2mxAPIClient
 except ImportError:
     @dataclass
     class APIEndpoints:
@@ -108,7 +108,7 @@ class PerformanceMetrics:
     thread_count: int
     concurrent_connections: int
     error_rate_percent: float
-    reframe_version: str = "unknown"
+    mt2mx_version: str = "unknown"
     system_info: Dict[str, Any] = field(default_factory=dict)
     
     def to_dict(self) -> Dict[str, Any]:
@@ -118,7 +118,7 @@ class PerformanceMetrics:
         """Print formatted summary of metrics"""
         print("\n" + "="*60)
         print(f"Performance Test Results: {self.test_name}")
-        print(f"Reframe Version: {self.reframe_version}")
+        print(f"mt2mx Version: {self.mt2mx_version}")
         print("="*60)
         
         summary = [
@@ -139,9 +139,9 @@ class PerformanceMetrics:
             ["Latency Mean", f"{self.latency_mean_ms:.2f} ms"],
             ["Latency StdDev", f"{self.latency_stdev_ms:.2f} ms"],
             ["", ""],
-            ["Reframe CPU Usage", f"{self.cpu_usage_percent:.1f}%"],
-            ["Reframe Memory (RSS)", f"{self.memory_usage_mb:.2f} MB"],
-            ["Reframe Threads", f"{self.thread_count}"],
+            ["mt2mx CPU Usage", f"{self.cpu_usage_percent:.1f}%"],
+            ["mt2mx Memory (RSS)", f"{self.memory_usage_mb:.2f} MB"],
+            ["mt2mx Threads", f"{self.thread_count}"],
             ["Concurrent Connections", f"{self.concurrent_connections}"],
         ]
         
@@ -223,7 +223,7 @@ class PerformanceTestRunner:
         self.results_queue = queue.Queue()
         self.system_metrics = []
         self.stop_monitoring = threading.Event()
-        self.reframe_version = self._get_reframe_version()
+        self.mt2mx_version = self._get_mt2mx_version()
         self.system_info = self._get_system_info()
         
     def _log(self, message: str):
@@ -231,8 +231,8 @@ class PerformanceTestRunner:
         timestamp = datetime.now().strftime("%H:%M:%S.%f")[:-3]
         print(f"[{timestamp}] {message}")
     
-    def _get_reframe_version(self) -> str:
-        """Get Reframe version from health endpoint or Cargo.toml"""
+    def _get_mt2mx_version(self) -> str:
+        """Get mt2mx version from health endpoint or Cargo.toml"""
         try:
             # First try to get from health endpoint
             url = f"{self.base_url}/health"
@@ -269,7 +269,7 @@ class PerformanceTestRunner:
                                     return version
         except Exception as e:
             if self.debug:
-                self._log(f"Could not get Reframe version: {e}")
+                self._log(f"Could not get mt2mx version: {e}")
         return "unknown"
     
     def _get_system_info(self) -> Dict[str, Any]:
@@ -373,8 +373,8 @@ class PerformanceTestRunner:
         """Get CPU usage without psutil (macOS/Linux fallback)"""
         try:
             if sys.platform == "darwin":  # macOS
-                # First try to get Reframe process CPU specifically
-                cmd = "ps aux | grep -E '(cargo.*run|reframe)' | grep -v grep | awk '{print $3}' | head -1"
+                # First try to get mt2mx process CPU specifically
+                cmd = "ps aux | grep -E '(cargo.*run|mt2mx)' | grep -v grep | awk '{print $3}' | head -1"
                 result = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=1)
                 if result.returncode == 0 and result.stdout.strip():
                     try:
@@ -388,8 +388,8 @@ class PerformanceTestRunner:
                 if result.returncode == 0 and result.stdout.strip():
                     return float(result.stdout.strip())
             elif sys.platform.startswith("linux"):  # Linux
-                # Try to get Reframe process CPU
-                cmd = "ps aux | grep -E '(cargo.*run|reframe)' | grep -v grep | awk '{print $3}' | head -1"
+                # Try to get mt2mx process CPU
+                cmd = "ps aux | grep -E '(cargo.*run|mt2mx)' | grep -v grep | awk '{print $3}' | head -1"
                 result = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=1)
                 if result.returncode == 0 and result.stdout.strip():
                     try:
@@ -411,8 +411,8 @@ class PerformanceTestRunner:
         """Get memory usage without psutil (macOS/Linux fallback)"""
         try:
             if sys.platform == "darwin":  # macOS
-                # Try to get Reframe process memory first
-                cmd = "ps aux | grep -E '(cargo.*run|reframe)' | grep -v grep | awk '{print $6}' | head -1"
+                # Try to get mt2mx process memory first
+                cmd = "ps aux | grep -E '(cargo.*run|mt2mx)' | grep -v grep | awk '{print $6}' | head -1"
                 result = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=1)
                 if result.returncode == 0 and result.stdout.strip():
                     try:
@@ -429,8 +429,8 @@ class PerformanceTestRunner:
                     # Each page is 4096 bytes on macOS
                     return (pages * 4096) / (1024 * 1024)
             elif sys.platform.startswith("linux"):  # Linux
-                # Try to get Reframe process memory
-                cmd = "ps aux | grep -E '(cargo.*run|reframe)' | grep -v grep | awk '{print $6}' | head -1"
+                # Try to get mt2mx process memory
+                cmd = "ps aux | grep -E '(cargo.*run|mt2mx)' | grep -v grep | awk '{print $6}' | head -1"
                 result = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=1)
                 if result.returncode == 0 and result.stdout.strip():
                     try:
@@ -449,15 +449,15 @@ class PerformanceTestRunner:
                 self._log(f"Memory monitoring error: {e}")
         return 0.0
     
-    def _find_reframe_process_stats(self) -> Dict[str, int]:
-        """Find Reframe process and get its stats"""
+    def _find_mt2mx_process_stats(self) -> Dict[str, int]:
+        """Find mt2mx process and get its stats"""
         if not HAS_PSUTIL:
             # Try to get thread count via ps command
             try:
                 if sys.platform == "darwin":  # macOS
-                    cmd = "ps -M -p $(pgrep -f 'cargo.*run|reframe' | head -1) 2>/dev/null | wc -l | awk '{print $1-1}'"
+                    cmd = "ps -M -p $(pgrep -f 'cargo.*run|mt2mx' | head -1) 2>/dev/null | wc -l | awk '{print $1-1}'"
                 elif sys.platform.startswith("linux"):
-                    cmd = "ps -T -p $(pgrep -f 'cargo.*run|reframe' | head -1) 2>/dev/null | wc -l | awk '{print $1-1}'"
+                    cmd = "ps -T -p $(pgrep -f 'cargo.*run|mt2mx' | head -1) 2>/dev/null | wc -l | awk '{print $1-1}'"
                 else:
                     return {'threads': 0, 'open_files': 0}
                     
@@ -473,12 +473,12 @@ class PerformanceTestRunner:
             return {'threads': 0, 'open_files': 0}
         
         try:
-            # Look for cargo or reframe process
+            # Look for cargo or mt2mx process
             for proc in psutil.process_iter(['pid', 'name', 'cmdline']):
                 try:
                     cmdline = ' '.join(proc.info.get('cmdline', []))
-                    if 'reframe' in cmdline.lower() or ('cargo' in cmdline.lower() and 'run' in cmdline):
-                        # Found the Reframe process
+                    if 'mt2mx' in cmdline.lower() or ('cargo' in cmdline.lower() and 'run' in cmdline):
+                        # Found the mt2mx process
                         process = psutil.Process(proc.info['pid'])
                         return {
                             'threads': process.num_threads(),
@@ -497,45 +497,45 @@ class PerformanceTestRunner:
             while not self.stop_monitoring.is_set():
                 cpu_percent = self._get_cpu_usage_fallback()
                 memory_mb = self._get_memory_usage_fallback()
-                reframe_stats = self._find_reframe_process_stats()
+                mt2mx_stats = self._find_mt2mx_process_stats()
                 self.system_metrics.append(SystemMetrics(
                     timestamp=time.time(),
                     cpu_percent=cpu_percent,
                     memory_mb=memory_mb,
-                    thread_count=reframe_stats.get('threads', 0),
-                    open_files=reframe_stats.get('open_files', 0)
+                    thread_count=mt2mx_stats.get('threads', 0),
+                    open_files=mt2mx_stats.get('open_files', 0)
                 ))
                 time.sleep(interval)
             return
             
-        # Monitor Reframe process resources specifically
+        # Monitor mt2mx process resources specifically
         while not self.stop_monitoring.is_set():
             try:
-                reframe_process = None
-                reframe_cpu = 0.0
-                reframe_memory = 0.0
+                mt2mx_process = None
+                mt2mx_cpu = 0.0
+                mt2mx_memory = 0.0
                 
-                # Find the Reframe/cargo process
+                # Find the mt2mx/cargo process
                 for proc in psutil.process_iter(['pid', 'name', 'cmdline']):
                     try:
                         cmdline = ' '.join(proc.info.get('cmdline', []))
-                        if 'reframe' in cmdline.lower() or ('cargo' in cmdline.lower() and 'run' in cmdline):
-                            reframe_process = psutil.Process(proc.info['pid'])
+                        if 'mt2mx' in cmdline.lower() or ('cargo' in cmdline.lower() and 'run' in cmdline):
+                            mt2mx_process = psutil.Process(proc.info['pid'])
                             # Get CPU percentage for this process (0-100 per core, so can exceed 100 on multi-core)
-                            reframe_cpu = reframe_process.cpu_percent(interval=None)
+                            mt2mx_cpu = mt2mx_process.cpu_percent(interval=None)
                             # Get memory in MB
-                            reframe_memory = reframe_process.memory_info().rss / (1024 * 1024)
+                            mt2mx_memory = mt2mx_process.memory_info().rss / (1024 * 1024)
                             break
                     except (psutil.NoSuchProcess, psutil.AccessDenied):
                         continue
                 
-                if reframe_process:
+                if mt2mx_process:
                     metrics = SystemMetrics(
                         timestamp=time.time(),
-                        cpu_percent=reframe_cpu,
-                        memory_mb=reframe_memory,
-                        thread_count=reframe_process.num_threads(),
-                        open_files=len(reframe_process.open_files()) if sys.platform != "win32" else 0
+                        cpu_percent=mt2mx_cpu,
+                        memory_mb=mt2mx_memory,
+                        thread_count=mt2mx_process.num_threads(),
+                        open_files=len(mt2mx_process.open_files()) if sys.platform != "win32" else 0
                     )
                 else:
                     # Fallback if process not found
@@ -920,7 +920,7 @@ class PerformanceTestRunner:
             thread_count=int(avg_threads),
             concurrent_connections=concurrent_connections,
             error_rate_percent=error_rate,
-            reframe_version=self.reframe_version,
+            mt2mx_version=self.mt2mx_version,
             system_info=self.system_info
         )
 
@@ -951,7 +951,7 @@ class ApacheBenchRunner:
             raise Exception("Failed to generate sample message")
         
         # Save to temporary file
-        filename = f"/tmp/reframe_test_{message_type}.json"
+        filename = f"/tmp/mt2mx_test_{message_type}.json"
         with open(filename, 'w') as f:
             json.dump({"message": message}, f)
         
@@ -1057,9 +1057,9 @@ class PerformanceReporter:
         
         # Show version information
         print(f"\n📦 VERSION INFO:")
-        print(f"  Baseline Version:  {baseline.reframe_version}")
-        print(f"  Optimized Version: {optimized.reframe_version}")
-        if baseline.reframe_version != optimized.reframe_version:
+        print(f"  Baseline Version:  {baseline.mt2mx_version}")
+        print(f"  Optimized Version: {optimized.mt2mx_version}")
+        if baseline.mt2mx_version != optimized.mt2mx_version:
             print(f"  ⚠️  Different versions being compared!")
         
         # Throughput comparison
@@ -1111,7 +1111,7 @@ class PerformanceReporter:
         system_info = ""
         if results and len(results) > 0:
             first_result = results[0]
-            version_info = f"<p><strong>Reframe Version:</strong> {first_result.reframe_version}</p>"
+            version_info = f"<p><strong>mt2mx Version:</strong> {first_result.mt2mx_version}</p>"
             if first_result.system_info:
                 sys_details = []
                 if "os_version" in first_result.system_info:
@@ -1125,7 +1125,7 @@ class PerformanceReporter:
         <!DOCTYPE html>
         <html>
         <head>
-            <title>Reframe Performance Test Report</title>
+            <title>mt2mx Performance Test Report</title>
             <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
             <style>
                 body {{ font-family: Arial, sans-serif; margin: 20px; }}
@@ -1146,7 +1146,7 @@ class PerformanceReporter:
             </style>
         </head>
         <body>
-            <h1>Reframe Performance Test Report</h1>
+            <h1>mt2mx Performance Test Report</h1>
             <p>Generated: {timestamp}</p>
             <div class="version-info">
                 {version_info}
@@ -1240,7 +1240,7 @@ class PerformanceReporter:
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Performance testing suite for Reframe transformation service",
+        description="Performance testing suite for mt2mx transformation service",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
@@ -1262,7 +1262,7 @@ Examples:
     )
     
     parser.add_argument('--url', default='http://localhost:3000',
-                       help='Base URL of Reframe service')
+                       help='Base URL of mt2mx service')
     
     parser.add_argument('--test', choices=['baseline', 'load', 'stress', 'spike', 'endurance', 'ab', 'all'],
                        help='Type of test to run')

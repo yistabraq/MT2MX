@@ -44,13 +44,13 @@ RUN useradd -m -u 1001 appuser
 WORKDIR /app
 
 # Copy the binary from builder stage
-COPY --from=builder /app/target/release/Reframe /app/reframe
+COPY --from=builder /app/target/release/mt2mx /app/mt2mx
 
 # Copy configuration file from build context
-COPY ./reframe.config.json /app/reframe.config.json
+COPY ./mt2mx.config.json /app/mt2mx.config.json
 
 # Create directories for packages and config
-RUN mkdir -p /packages /app/config /var/log/reframe
+RUN mkdir -p /packages /app/config /var/log/mt2mx
 
 # Download and extract the SWIFT CBPR package
 # PACKAGE_URL should be passed as a build argument
@@ -60,16 +60,16 @@ RUN if [ -n "${PACKAGE_URL}" ]; then \
         unzip /tmp/package.zip -d /packages && \
         rm /tmp/package.zip && \
         # Rename the extracted directory to match expected name
-        (mv /packages/reframe-package-swift-cbpr /packages/swift-cbpr || \
-         mv /packages/reframe-swift-cbpr-* /packages/swift-cbpr || \
+        (mv /packages/mt2mx-package-swift-cbpr* /packages/swift-cbpr || \
+         mv /packages/mt2mx-swift-cbpr-* /packages/swift-cbpr || \
          true); \
     else \
         echo "Warning: PACKAGE_URL not provided, skipping package download"; \
     fi
 
 # Change ownership to app user
-RUN chown -R appuser:appuser /app /packages /var/log/reframe
-
+RUN chown -R appuser:appuser /app /packages /var/log/mt2mx
+RUN ls -ltr /packages
 # Switch to app user
 USER appuser
 
@@ -81,11 +81,11 @@ ENV RUST_LOG=info
 ENV TOKIO_WORKER_THREADS=auto
 ENV API_SERVER_URL=http://localhost:3000
 # Default package path (can be overridden)
-ENV REFRAME_PACKAGE_PATH=/packages/swift-cbpr
+ENV MT2MX_PACKAGE_PATH=/packages/swift-cbpr
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
     CMD curl -f http://localhost:3000/health || exit 1
 
 # Run the application
-CMD ["./reframe"]
+CMD ["./mt2mx"]

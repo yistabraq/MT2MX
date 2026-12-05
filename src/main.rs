@@ -3,7 +3,7 @@ use axum::{
     response::{Html, IntoResponse},
     routing::{get, post},
 };
-use tracing::info;
+use tracing::{info, warn};
 
 // GraphQL imports
 use async_graphql::http::{GraphQLPlaygroundConfig, playground_source};
@@ -23,6 +23,7 @@ mod openapi;
 mod package_manager;
 mod types;
 mod utils;
+mod auth;
 
 // Import public items from modules
 use ascii_art::display_ascii_art;
@@ -33,22 +34,34 @@ use handlers::{
 };
 use logging::{LogConfig, init_logging, log_system_info};
 use openapi::swagger_ui_with_config;
+use auth::{AuthMode, AuthState, authorization_middleware};
 
 // GraphQL handler functions
 async fn graphql_handler(
-    schema: Extension<graphql::ReframeSchema>,
+    schema: Extension<graphql::mt2mxSchema>,
+    Extension(identity): Extension<auth::Identity>,
     req: GraphQLRequest,
 ) -> GraphQLResponse {
-    schema.execute(req.into_inner()).await.into()
+    let request = req.into_inner().data(identity);
+    schema.execute(request).await.into()
 }
 
 async fn graphql_playground() -> impl IntoResponse {
     Html(playground_source(GraphQLPlaygroundConfig::new("/graphql")))
 }
 
+async fn graphql_disabled_handler() -> impl IntoResponse {
+    axum::Json(serde_json::json!({
+        "errors": [{
+            "message": "GraphQL audit API unavailable: storage is disabled (storage.backend=none)",
+            "extensions": { "code": "STORAGE_DISABLED" }
+        }]
+    }))
+}
+
 fn main() {
     // Load configuration to determine runtime settings
-    // Configuration is loaded from reframe.config.json (or built-in defaults if not found)
+    // Configuration is loaded from mt2mx.config.json (or built-in defaults if not found)
     let temp_config =
         crate::package_manager::PackageManager::new(None).expect("Failed to load configuration");
     let runtime_config = &temp_config.get_server_config().runtime;
@@ -120,13 +133,32 @@ async fn async_main() {
     let app_state = initialize_engines().await;
 
     // Get server and API documentation configuration from loaded config
-    let (server_config, api_docs_config) = {
+    let (server_config, api_docs_config, auth_config) = {
         let pm = app_state.package_manager.read().unwrap();
         (
             pm.get_server_config().clone(),
             pm.get_api_docs_config().clone(),
+            pm.get_auth_config().clone(),
         )
     };
+
+    let auth_state = match AuthState::from_config(auth_config) {
+        Ok(state) => state,
+        Err(error) => {
+            eprintln!("Fatal authentication configuration error: {error}");
+            return;
+        }
+    };
+
+    if auth_state.config.mode == AuthMode::None {
+        if auth_state.config.allow_unauthenticated_admin {
+            warn!("Authentication is disabled; unauthenticated admin routes are explicitly enabled");
+        } else {
+            warn!("Authentication is disabled (auth.mode=none); unauthenticated /admin/* routes are not exposed");
+        }
+    } else {
+        info!(mode = ?auth_state.config.mode, "Authentication enabled");
+    }
 
     // Build base router with core endpoints
     let mut app = Router::new()
@@ -134,25 +166,31 @@ async fn async_main() {
         .route("/api/transform", post(transform))
         .route("/api/generate", post(generate_sample))
         .route("/api/validate", post(validate))
-        .route("/api/packages", get(list_packages))
-        .route("/admin/reload-workflows", post(reload_workflows));
+        .route("/api/packages", get(list_packages));
+
+    if auth_state.config.mode != AuthMode::None
+        || auth_state.config.allow_unauthenticated_admin
+    {
+        app = app.route("/admin/reload-workflows", post(reload_workflows));
+    }
 
     // Add GraphQL routes if MongoDB client is available
-    let graphql_enabled = if let Some(ref mongo_client) = app_state.mongodb_client {
-        info!("🔍 Initializing GraphQL API");
-
-        // Create GraphQL schema with MongoDB client and package manager
-        let schema =
-            graphql::create_schema(mongo_client.clone(), app_state.package_manager.clone());
-
-        // Add GraphQL routes and schema extension
-        app = app
-            .route("/graphql", post(graphql_handler))
-            .route("/graphql/playground", get(graphql_playground))
-            .layer(Extension(schema));
-
-        true
+    let graphql_enabled = if matches!(app_state.database_config.db_type, crate::database::DatabaseType::MongoDB) {
+        if let Some(database_client) = app_state.database_client.clone() {
+            info!("🔍 Initializing GraphQL API");
+            let schema = graphql::create_schema(database_client, app_state.package_manager.clone());
+            app = app
+                .route("/graphql", post(graphql_handler))
+                .route("/graphql/playground", get(graphql_playground))
+                .layer(Extension(schema));
+            true
+        } else {
+            app = app.route("/graphql", post(graphql_disabled_handler));
+            false
+        }
     } else {
+        info!("⚠️ GraphQL audit API enabled with storage disabled");
+        app = app.route("/graphql", post(graphql_disabled_handler));
         false
     };
 
@@ -160,12 +198,13 @@ async fn async_main() {
     let app = app
         .merge(swagger_ui_with_config(&api_docs_config))
         .layer(middleware::from_fn(correlation_middleware))
+        .layer(middleware::from_fn_with_state(auth_state, authorization_middleware))
         .with_state(app_state);
 
     // Bind server to configured host and port
-    // Environment variables (REFRAME_HOST, REFRAME_PORT) override config file
-    let host = std::env::var("REFRAME_HOST").unwrap_or_else(|_| server_config.host.clone());
-    let port = std::env::var("REFRAME_PORT")
+    // Environment variables (mt2mx_HOST, mt2mx_PORT) override config file
+    let host = std::env::var("mt2mx_HOST").unwrap_or_else(|_| server_config.host.clone());
+    let port = std::env::var("mt2mx_PORT")
         .ok()
         .and_then(|p| p.parse::<u16>().ok())
         .unwrap_or(server_config.port);
@@ -197,8 +236,8 @@ async fn async_main() {
     info!("  • CPU cores available: {}", num_cpus::get());
     info!(
         "  • Configuration source: {}",
-        if std::path::Path::new("reframe.config.json").exists() {
-            "reframe.config.json"
+        if std::path::Path::new("mt2mx.config.json").exists() {
+            "mt2mx.config.json"
         } else {
             "built-in defaults"
         }

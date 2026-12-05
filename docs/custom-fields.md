@@ -2,7 +2,7 @@
 
 ## Overview
 
-Custom fields allow packages to define computed fields that are dynamically evaluated using JSONLogic expressions and exposed through the GraphQL API. This feature enables packages to add domain-specific business logic and derived fields without modifying the core Reframe codebase.
+Custom fields allow packages to define computed fields that are dynamically evaluated using JSONLogic expressions and exposed through the GraphQL API. This feature enables packages to add domain-specific business logic and derived fields without modifying the core mt2mx codebase.
 
 ### Key Features
 
@@ -439,17 +439,17 @@ For optimal query performance, create indexes on frequently filtered custom fiel
 
 ```javascript
 // Generic package_id index
-db.reframe_audit.createIndex({"context.metadata.package_id": 1})
+db.mt2mx_audit.createIndex({"context.metadata.package_id": 1})
 
 // Wildcard index for all custom fields (MongoDB 4.2+)
-db.reframe_audit.createIndex({"context.custom_fields.$**": 1})
+db.mt2mx_audit.createIndex({"context.custom_fields.$**": 1})
 
 // Specific custom field indexes for better performance
-db.reframe_audit.createIndex({"context.custom_fields.transaction_risk_score": 1})
-db.reframe_audit.createIndex({"context.custom_fields.is_cross_border": 1})
+db.mt2mx_audit.createIndex({"context.custom_fields.transaction_risk_score": 1})
+db.mt2mx_audit.createIndex({"context.custom_fields.is_cross_border": 1})
 
 // Compound indexes for common filter combinations
-db.reframe_audit.createIndex({
+db.mt2mx_audit.createIndex({
   "context.metadata.package_id": 1,
   "context.custom_fields.transaction_risk_score": 1
 })
@@ -588,7 +588,7 @@ Choose storage type based on:
 }
 ```
 
-2. Reload package in Reframe:
+2. Reload package in mt2mx:
 ```bash
 curl -X POST http://localhost:3000/admin/reload-workflows
 ```
@@ -626,7 +626,7 @@ To update historical data with new logic:
 ```javascript
 // MongoDB aggregation pipeline to recompute (pseudo-code)
 // This would be part of a background job/script
-db.reframe_audit.find({
+db.mt2mx_audit.find({
   "context.metadata.package_id": "swift-cbpr-mt-mx"
 }).forEach(doc => {
   // Re-evaluate custom fields with updated logic

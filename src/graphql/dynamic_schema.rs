@@ -131,7 +131,7 @@ pub fn build_accessor_name(package_id: &str) -> String {
 /// Each package accessor returns null if the message doesn't belong to that package.
 pub fn build_transformation_message_type(_packages: &HashMap<String, PackageInfo>) -> Object {
     let mut obj = Object::new("TransformationMessage");
-    obj = obj.description("Represents a message transformation processed by Reframe - includes the original payload, transformation context, workflow execution audit trail, and any errors encountered during processing");
+    obj = obj.description("Represents a message transformation processed by mt2mx - includes the original payload, transformation context, workflow execution audit trail, and any errors encountered during processing");
 
     // Add standard fields
     obj = obj
@@ -671,7 +671,7 @@ pub fn build_message_stats_type() -> Object {
     use super::types::MessageStats;
 
     Object::new("MessageStats")
-        .description("Aggregate statistics about transformation messages processed by Reframe - Provides insights into transformation success rates, performance metrics, and message type distribution")
+        .description("Aggregate statistics about transformation messages processed by mt2mx - Provides insights into transformation success rates, performance metrics, and message type distribution")
         .field(Field::new(
             "totalMessages",
             TypeRef::named_nn(TypeRef::INT),

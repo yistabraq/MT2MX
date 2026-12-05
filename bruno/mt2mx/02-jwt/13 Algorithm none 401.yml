@@ -1,0 +1,17 @@
+info:
+  name: 13 Algorithm none (401)
+  type: http
+  seq: 13
+http:
+  method: POST
+  url: "{{baseUrl}}/api/transform"
+  headers:
+    - name: Authorization
+      value: "Bearer {{jwtNoneAlgorithm}}"
+  body:
+    type: json
+    data: '{"message":"invalid","validation":false}'
+  auth: inherit
+settings:
+  encodeUrl: true
+  timeout: 0

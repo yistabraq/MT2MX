@@ -1,25 +1,25 @@
-# reframe-wasm
+# mt2mx-wasm
 
-WebAssembly bindings for [Reframe](https://github.com/GoPlasmatic/reframe) - an enterprise-grade, bidirectional SWIFT MT ↔ ISO 20022 transformation service.
+WebAssembly bindings for [mt2mx](https://github.com/yistabraq/mt2mx) - an enterprise-grade, bidirectional SWIFT MT ↔ ISO 20022 transformation service.
 
 ## Features
 
-- **Three Engine Architecture**: Transform, Generate, and Validate engines matching Reframe's server architecture
+- **Three Engine Architecture**: Transform, Generate, and Validate engines matching mt2mx's server architecture
 - **Full Plugin Support**: All SWIFT MT and MX message handling functions (`parse_mt`, `parse_mx`, `validate_mt`, `validate_mx`, `generate_mt`, `generate_mx`, `publish_mt`, `publish_mx`, `detect`)
-- **Execution Tracing**: Step-by-step debugging with `*_with_trace` methods for [dataflow-ui](https://github.com/GoPlasmatic/dataflow-ui) integration
+- **Execution Tracing**: Step-by-step debugging with `*_with_trace` methods for [dataflow-ui](https://github.com/yistabraq/dataflow-ui) integration
 - **Promise-based API**: All async operations return JavaScript Promises
 - **Raw String Payloads**: Payloads are passed as raw strings - parsing is handled by the parse plugins in workflows
 
 ## Installation
 
 ```bash
-npm install @goplasmatic/reframe-wasm
+npm install @yistabraq/mt2mx-wasm
 ```
 
 ## Quick Start
 
 ```typescript
-import init, { ReframeEngine } from '@goplasmatic/reframe-wasm';
+import init, { mt2mxEngine } from '@yistabraq/mt2mx-wasm';
 
 // Initialize WASM module
 await init();
@@ -30,7 +30,7 @@ const workflows = {
   generate: [...generateWorkflows],
   validate: [...validateWorkflows]
 };
-const engine = new ReframeEngine(JSON.stringify(workflows));
+const engine = new mt2mxEngine(JSON.stringify(workflows));
 
 // Transform a SWIFT MT message to ISO 20022
 // Payload is a raw string - parsing is done by the parse_mt plugin in the workflow
@@ -42,14 +42,14 @@ console.log(JSON.parse(result));
 
 ## API Reference
 
-### ReframeEngine
+### mt2mxEngine
 
 The main engine class that wraps three dataflow-rs engines.
 
 #### Constructor
 
 ```typescript
-constructor(workflows_json: string): ReframeEngine
+constructor(workflows_json: string): mt2mxEngine
 ```
 
 Creates a new engine with the given workflows. Accepts either:
@@ -105,21 +105,21 @@ await engine.transform(mxMessage);
 
 ## Integration with dataflow-ui
 
-The WASM library is designed to work with [dataflow-ui](https://github.com/GoPlasmatic/dataflow-ui) for workflow visualization and debugging.
+The WASM library is designed to work with [dataflow-ui](https://github.com/yistabraq/dataflow-ui) for workflow visualization and debugging.
 
 ```tsx
-import { WorkflowVisualizer, DebuggerProvider, DataflowEngine } from '@goplasmatic/dataflow-ui';
-import init, { ReframeEngine } from '@goplasmatic/reframe-wasm';
+import { WorkflowVisualizer, DebuggerProvider, DataflowEngine } from '@yistabraq/dataflow-ui';
+import init, { mt2mxEngine } from '@yistabraq/mt2mx-wasm';
 
 // Initialize WASM
 await init();
 
 // Create adapter implementing DataflowEngine interface
-class ReframeEngineAdapter implements DataflowEngine {
-  private engine: ReframeEngine;
+class mt2mxEngineAdapter implements DataflowEngine {
+  private engine: mt2mxEngine;
 
   constructor(workflows: Workflow[]) {
-    this.engine = new ReframeEngine(JSON.stringify({ transform: workflows }));
+    this.engine = new mt2mxEngine(JSON.stringify({ transform: workflows }));
   }
 
   async processWithTrace(payload: string) {
@@ -133,9 +133,9 @@ class ReframeEngineAdapter implements DataflowEngine {
 }
 
 // Use in React component
-function ReframeDebugView({ workflows }) {
+function mt2mxDebugView({ workflows }) {
   return (
-    <DebuggerProvider engineFactory={(wfs) => new ReframeEngineAdapter(wfs)}>
+    <DebuggerProvider engineFactory={(wfs) => new mt2mxEngineAdapter(wfs)}>
       <WorkflowVisualizer workflows={workflows} debugMode={true} />
     </DebuggerProvider>
   );
@@ -203,8 +203,8 @@ Apache-2.0
 
 ## Related Projects
 
-- [Reframe](https://github.com/GoPlasmatic/reframe) - Server-side transformation service
-- [dataflow-rs](https://github.com/GoPlasmatic/dataflow-rs) - Workflow engine
-- [dataflow-ui](https://github.com/GoPlasmatic/dataflow-ui) - Workflow visualization
-- [swift-mt-message](https://github.com/GoPlasmatic/SwiftMTMessage) - SWIFT MT parsing
-- [mx-message](https://github.com/GoPlasmatic/MXMessage) - ISO 20022 parsing
+- [mt2mx](https://github.com/yistabraq/mt2mx) - Server-side transformation service
+- [dataflow-rs](https://github.com/yistabraq/dataflow-rs) - Workflow engine
+- [dataflow-ui](https://github.com/yistabraq/dataflow-ui) - Workflow visualization
+- [swift-mt-message](https://github.com/yistabraq/SwiftMTMessage) - SWIFT MT parsing
+- [mx-message](https://github.com/yistabraq/MXMessage) - ISO 20022 parsing

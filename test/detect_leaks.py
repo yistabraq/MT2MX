@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Simple memory leak detector for Reframe.
+Simple memory leak detector for mt2mx.
 Sends repeated requests and analyzes memory growth patterns.
 """
 
@@ -22,11 +22,11 @@ class LeakDetector:
         self.mx_sample = None
         
     def find_process(self):
-        """Find the Reframe process."""
+        """Find the mt2mx process."""
         for proc in psutil.process_iter(['pid', 'name', 'cmdline']):
             try:
-                if 'Reframe' in proc.info['name'] or \
-                   any('Reframe' in str(arg) for arg in (proc.info['cmdline'] or [])):
+                if 'mt2mx' in proc.info['name'] or \
+                   any('mt2mx' in str(arg) for arg in (proc.info['cmdline'] or [])):
                     return psutil.Process(proc.info['pid'])
             except (psutil.NoSuchProcess, psutil.AccessDenied):
                 continue
@@ -167,7 +167,7 @@ BEN BENEFICIARY
         """Collect memory samples."""
         process = self.find_process()
         if not process:
-            print("❌ Reframe process not found")
+            print("❌ mt2mx process not found")
             return False
         
         print(f"📊 Collecting {num_samples} samples...")
@@ -347,8 +347,8 @@ BEN BENEFICIARY
 
 
 def main():
-    parser = argparse.ArgumentParser(description='Memory leak detector for Reframe')
-    parser.add_argument('--url', default='http://localhost:3000', help='Reframe base URL')
+    parser = argparse.ArgumentParser(description='Memory leak detector for mt2mx')
+    parser.add_argument('--url', default='http://localhost:3000', help='mt2mx base URL')
     parser.add_argument('--samples', type=int, default=50, help='Number of samples to collect')
     parser.add_argument('--requests-per-sample', type=int, default=20, 
                        help='Requests to send per sample')
@@ -356,7 +356,7 @@ def main():
     
     args = parser.parse_args()
     
-    print("🔍 Reframe Memory Leak Detector")
+    print("🔍 mt2mx Memory Leak Detector")
     print("="*60)
     
     # Check service

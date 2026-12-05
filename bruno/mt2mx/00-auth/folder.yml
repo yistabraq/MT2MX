@@ -1,0 +1,7 @@
+info:
+  name: 00-auth
+  type: folder
+  seq: 1
+
+request:
+  auth: inherit

@@ -1,0 +1,26 @@
+info:
+  name: 01 Generate MT103 standard
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/generate"
+  headers:
+    - name: x-api-key
+      value: "{{apiKeyA}}"
+  body:
+    type: json
+    data: |-
+      {
+        "message_type": "MT103",
+        "scenario": "standard",
+        "debug": false
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

@@ -1,0 +1,18 @@
+info:
+  name: 05 Admin key reload workflows (200)
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: "{{baseUrl}}/admin/reload-workflows"
+  headers:
+    - name: x-api-key
+      value: "{{apiKeyAdmin}}"
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

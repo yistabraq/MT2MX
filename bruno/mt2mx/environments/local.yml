@@ -1,0 +1,65 @@
+name: local
+variables:
+  - name: baseUrl
+    value: http://localhost:3000
+    description: mt2mx local server
+  - name: apiKeyA
+    value: "replace-with-api-key-for-client-A"
+    description: API key mapped to client A and convert/audit_read roles
+  - name: apiKeyB
+    value: "replace-with-api-key-for-client-B"
+    description: API key mapped to client B and convert/audit_read roles
+  - name: apiKeyAdmin
+    value: "replace-with-api-key-for-admin"
+    description: API key mapped to the admin role
+  - name: unknownApiKey
+    value: "unknown-key-that-must-not-match-any-configured-hash"
+    description: Deliberately invalid API key
+  - name: jwtConvert
+    value: ""
+    description: Valid JWT with mt2mx-convert role
+  - name: jwtAdmin
+    value: ""
+    description: Valid JWT with mt2mx-admin role
+  - name: jwtAuditA
+    value: ""
+    description: Valid JWT with mt2mx-audit role for client A
+  - name: jwtAuditB
+    value: ""
+    description: Valid JWT with mt2mx-audit role for client B
+  - name: jwtMalformed
+    value: "not-a-jwt"
+    description: Malformed JWT
+  - name: jwtExpired
+    value: ""
+    description: Expired JWT
+  - name: jwtWrongIssuer
+    value: ""
+    description: JWT with wrong issuer
+  - name: jwtWrongAudience
+    value: ""
+    description: JWT with wrong audience
+  - name: jwtAlteredSignature
+    value: ""
+    description: JWT with altered or invalid signature
+  - name: jwtUnknownKid
+    value: ""
+    description: JWT with a kid absent from the JWKS
+  - name: jwtMissingExp
+    value: ""
+    description: Valid signature but missing exp claim
+  - name: jwtMissingClient
+    value: ""
+    description: Valid signature but missing client_id_claim
+  - name: jwtNoneAlgorithm
+    value: ""
+    description: JWT encoded with algorithm none
+  - name: jwtHS256
+    value: ""
+    description: HS256 JWT signed using the public key as secret
+  - name: jwtUnmappedRole
+    value: ""
+    description: Valid JWT whose provider role has no mt2mx role mapping
+  - name: jwtRotatedKey
+    value: ""
+    description: Valid JWT signed with the newly added rotated RSA key

@@ -7,7 +7,7 @@ import sys
 
 def generate_sample(message_type, scenario=None, host="http://localhost:3000", debug=False):
     """
-    Generate a sample message using the Reframe API
+    Generate a sample message using the mt2mx API
     
     Args:
         message_type: The message type to generate (e.g., MT103, pacs.008)
@@ -85,7 +85,7 @@ def detect_message_type(message):
 def validate_message(message, message_type=None, host="http://localhost:3000", 
                     business_validation=False, canonical=True, fail_fast=False):
     """
-    Validate a SWIFT MT or ISO 20022 message using the Reframe API
+    Validate a SWIFT MT or ISO 20022 message using the mt2mx API
     
     Args:
         message: The message content to validate

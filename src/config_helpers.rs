@@ -14,7 +14,7 @@ use crate::package_manager::RuntimeConfig;
 /// 3. Auto-detect from CPU cores (fallback)
 ///
 /// # Arguments
-/// * `runtime_config` - Runtime configuration from reframe.config.json
+/// * `runtime_config` - Runtime configuration from mt2mx.config.json
 ///
 /// # Returns
 /// The number of worker threads to use
@@ -58,7 +58,7 @@ pub fn parse_log_format(config_format: &str) -> LogFormat {
 /// Get thread name prefix from configuration or environment
 ///
 /// # Arguments
-/// * `runtime_config` - Runtime configuration from reframe.config.json
+/// * `runtime_config` - Runtime configuration from mt2mx.config.json
 ///
 /// # Returns
 /// Thread name prefix to use

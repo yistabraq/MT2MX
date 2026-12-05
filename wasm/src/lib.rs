@@ -1,11 +1,11 @@
-//! WebAssembly bindings for Reframe SWIFT MT ↔ ISO 20022 transformation engine.
+//! WebAssembly bindings for mt2mx SWIFT MT ↔ ISO 20022 transformation engine.
 //!
-//! This crate provides WASM bindings that allow using Reframe from JavaScript/TypeScript,
+//! This crate provides WASM bindings that allow using mt2mx from JavaScript/TypeScript,
 //! particularly for integration with dataflow-ui for workflow visualization and debugging.
 //!
 //! # Features
 //!
-//! - **Three Engine Architecture**: Transform, Generate, and Validate engines matching Reframe's architecture
+//! - **Three Engine Architecture**: Transform, Generate, and Validate engines matching mt2mx's architecture
 //! - **Full Plugin Support**: All SWIFT MT and MX message handling functions
 //! - **Execution Tracing**: Step-by-step debugging with `*_with_trace` methods for dataflow-ui integration
 //! - **Promise-based API**: Async operations return JavaScript Promises
@@ -13,12 +13,12 @@
 //! # Usage
 //!
 //! ```javascript
-//! import init, { ReframeEngine } from '@goplasmatic/reframe-wasm';
+//! import init, { mt2mxEngine } from '@yistabraq/mt2mx-wasm';
 //!
 //! await init();
 //!
 //! // Load workflows (array of workflow definitions)
-//! const engine = new ReframeEngine(JSON.stringify(workflows));
+//! const engine = new mt2mxEngine(JSON.stringify(workflows));
 //!
 //! // Transform a SWIFT MT message to ISO 20022
 //! // Payload is a raw string - parsing is done by the parse_mt/parse_mx plugins
@@ -53,7 +53,7 @@ pub fn init() {
     console_error_panic_hook::set_once();
 }
 
-/// Register all Reframe plugin functions for use in engines.
+/// Register all mt2mx plugin functions for use in engines.
 ///
 /// This includes:
 /// - Generic detection function (`detect`)
@@ -81,28 +81,28 @@ fn register_all_functions() -> HashMap<String, Box<dyn AsyncFunctionHandler + Se
     custom_functions
 }
 
-/// A WebAssembly-compatible Reframe engine.
+/// A WebAssembly-compatible mt2mx engine.
 ///
 /// Wraps three dataflow-rs engines (transform, generate, validate) to provide
-/// the full Reframe functionality for SWIFT MT ↔ ISO 20022 transformations.
+/// the full mt2mx functionality for SWIFT MT ↔ ISO 20022 transformations.
 ///
 /// # Example
 /// ```javascript
 /// // Create engine with workflow definitions
-/// const engine = new ReframeEngine(JSON.stringify({
+/// const engine = new mt2mxEngine(JSON.stringify({
 ///     transform: [...transformWorkflows],
 ///     generate: [...generateWorkflows],
 ///     validate: [...validateWorkflows]
 /// }));
 ///
 /// // Or with a flat array (all workflows go to transform engine)
-/// const engine = new ReframeEngine(JSON.stringify(workflows));
+/// const engine = new mt2mxEngine(JSON.stringify(workflows));
 ///
 /// // Process a raw SWIFT MT message (parsing done by parse_mt plugin)
 /// const result = await engine.transform("{1:F01BANKBEBBAXXX...}");
 /// ```
 #[wasm_bindgen]
-pub struct ReframeEngine {
+pub struct mt2mxEngine {
     transform_engine: Arc<Engine>,
     generate_engine: Arc<Engine>,
     validate_engine: Arc<Engine>,
@@ -110,8 +110,8 @@ pub struct ReframeEngine {
 }
 
 #[wasm_bindgen]
-impl ReframeEngine {
-    /// Create a new ReframeEngine from workflow definitions.
+impl mt2mxEngine {
+    /// Create a new mt2mxEngine from workflow definitions.
     ///
     /// # Arguments
     /// * `workflows_json` - JSON string containing workflow definitions. Can be:
@@ -121,17 +121,17 @@ impl ReframeEngine {
     /// # Example
     /// ```javascript
     /// // Option 1: Categorized workflows
-    /// const engine = new ReframeEngine(JSON.stringify({
+    /// const engine = new mt2mxEngine(JSON.stringify({
     ///     transform: [{id: "mt-to-mx", ...}],
     ///     generate: [{id: "gen-mt103", ...}],
     ///     validate: [{id: "validate-mt", ...}]
     /// }));
     ///
     /// // Option 2: Flat array (all as transform workflows)
-    /// const engine = new ReframeEngine(JSON.stringify([{id: "workflow1", ...}]));
+    /// const engine = new mt2mxEngine(JSON.stringify([{id: "workflow1", ...}]));
     /// ```
     #[wasm_bindgen(constructor)]
-    pub fn new(workflows_json: &str) -> Result<ReframeEngine, String> {
+    pub fn new(workflows_json: &str) -> Result<mt2mxEngine, String> {
         let workflows_value: Value = serde_json::from_str(workflows_json)
             .map_err(|e| format!("Invalid workflows JSON: {}", e))?;
 
@@ -157,7 +157,7 @@ impl ReframeEngine {
         let generate_engine = Engine::new(generate_workflows, Some(register_all_functions()));
         let validate_engine = Engine::new(validate_workflows, Some(register_all_functions()));
 
-        Ok(ReframeEngine {
+        Ok(mt2mxEngine {
             transform_engine: Arc::new(transform_engine),
             generate_engine: Arc::new(generate_engine),
             validate_engine: Arc::new(validate_engine),
@@ -378,7 +378,7 @@ impl ReframeEngine {
     }
 }
 
-impl ReframeEngine {
+impl mt2mxEngine {
     /// Internal helper to process a payload through a specific engine.
     /// Payload is stored as a raw string - parsing is done by the parse plugins.
     fn process_with_engine(
@@ -495,7 +495,7 @@ fn parse_workflow_vec(arr: &[Value]) -> Result<Vec<Workflow>, String> {
 /// Convenience function to transform a message with a one-off engine.
 ///
 /// Creates an engine with the given workflows and transforms a single message.
-/// Use ReframeEngine class for better performance when processing multiple messages.
+/// Use mt2mxEngine class for better performance when processing multiple messages.
 /// The payload is stored as a raw string and should be parsed by a parse plugin.
 ///
 /// # Arguments
@@ -513,7 +513,7 @@ fn parse_workflow_vec(arr: &[Value]) -> Result<Vec<Workflow>, String> {
 /// ```
 #[wasm_bindgen]
 pub fn transform_message(workflows_json: &str, payload: &str) -> js_sys::Promise {
-    let engine_result = ReframeEngine::new(workflows_json);
+    let engine_result = mt2mxEngine::new(workflows_json);
     match engine_result {
         Ok(engine) => engine.transform(payload),
         Err(e) => future_to_promise(async move { Err(JsValue::from_str(&e)) }),
@@ -543,7 +543,7 @@ pub fn validate_message(workflows_json: &str, payload: &str) -> js_sys::Promise 
                 value
             };
             let structured_json = serde_json::to_string(&structured).unwrap_or_default();
-            let engine_result = ReframeEngine::new(&structured_json);
+            let engine_result = mt2mxEngine::new(&structured_json);
             match engine_result {
                 Ok(engine) => engine.validate(payload),
                 Err(e) => future_to_promise(async move { Err(JsValue::from_str(&e)) }),
@@ -579,7 +579,7 @@ pub fn generate_message(workflows_json: &str, payload: &str) -> js_sys::Promise 
                 value
             };
             let structured_json = serde_json::to_string(&structured).unwrap_or_default();
-            let engine_result = ReframeEngine::new(&structured_json);
+            let engine_result = mt2mxEngine::new(&structured_json);
             match engine_result {
                 Ok(engine) => engine.generate(payload),
                 Err(e) => future_to_promise(async move { Err(JsValue::from_str(&e)) }),

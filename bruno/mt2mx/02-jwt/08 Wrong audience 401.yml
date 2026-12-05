@@ -1,0 +1,17 @@
+info:
+  name: 08 Wrong audience (401)
+  type: http
+  seq: 8
+http:
+  method: POST
+  url: "{{baseUrl}}/api/transform"
+  headers:
+    - name: Authorization
+      value: "Bearer {{jwtWrongAudience}}"
+  body:
+    type: json
+    data: '{"message":"invalid","validation":false}'
+  auth: inherit
+settings:
+  encodeUrl: true
+  timeout: 0

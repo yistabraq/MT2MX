@@ -1,11 +1,11 @@
 [package]
-name = "reframe-wasm"
+name = "mt2mx-wasm"
 version = "3.1.9"
 edition = "2024"
 license = "Apache-2.0"
-description = "WebAssembly bindings for Reframe transformation engine"
-authors = ["Plasmatic Engineering <shankar@goplasmatic.io>"]
-repository = "https://github.com/GoPlasmatic/reframe"
+description = "WebAssembly bindings for mt2mx transformation engine"
+authors = ["Plasmatic Engineering <shankar@yistabraq.io>"]
+repository = "https://github.com/yistabraq/mt2mx"
 keywords = ["swift", "iso20022", "wasm", "webassembly", "transformation"]
 categories = ["wasm", "development-tools"]
 

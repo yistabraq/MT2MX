@@ -6,7 +6,7 @@ use tracing::{debug, error, info, warn};
 
 use crate::custom_fields::CustomFieldDefinition;
 
-/// Package configuration loaded from reframe-package.json
+/// Package configuration loaded from mt2mx-package.json
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct PackageConfig {
     pub id: String,
@@ -62,9 +62,9 @@ pub struct PackageInfo {
     pub custom_fields: Vec<CustomFieldDefinition>,
 }
 
-/// Reframe configuration file structure
+/// mt2mx configuration file structure
 #[derive(Debug, Clone, Deserialize, Serialize, Default)]
-pub struct ReframeConfig {
+pub struct mt2mxConfig {
     #[serde(default)]
     pub packages: Vec<PackageReference>,
     #[serde(default)]
@@ -73,6 +73,8 @@ pub struct ReframeConfig {
     pub logging: LoggingConfig,
     #[serde(default)]
     pub api_docs: ApiDocsConfig,
+    #[serde(default)]
+    pub auth: crate::auth::AuthConfig,
     #[serde(default)]
     pub database: DatabaseConfigFile,
 }
@@ -145,7 +147,7 @@ fn default_log_directory() -> String {
 }
 
 fn default_log_prefix() -> String {
-    "reframe".to_string()
+    "mt2mx".to_string()
 }
 
 fn default_log_rotation() -> String {
@@ -225,7 +227,7 @@ impl Default for ApiDocsConfig {
 }
 
 fn default_api_title() -> String {
-    "Reframe API".to_string()
+    "mt2mx API".to_string()
 }
 
 fn default_api_version() -> String {
@@ -241,7 +243,7 @@ fn default_contact_name() -> String {
 }
 
 fn default_contact_email() -> String {
-    "enquires@goplasmatic.io".to_string()
+    "enquires@yistabraq.io".to_string()
 }
 
 fn default_license_name() -> String {
@@ -257,7 +259,7 @@ fn default_license_url() -> String {
 }
 
 fn default_external_docs_url() -> String {
-    "https://sandbox.goplasmatic.io".to_string()
+    "https://sandbox.yistabraq.io".to_string()
 }
 
 fn default_server_url() -> String {
@@ -304,7 +306,7 @@ fn default_tokio_threads() -> String {
 }
 
 fn default_thread_name_prefix() -> String {
-    "reframe-worker".to_string()
+    "mt2mx-worker".to_string()
 }
 
 fn default_true() -> bool {
@@ -449,11 +451,11 @@ fn default_pool_max_idle_time() -> u64 {
 }
 
 fn default_db_database() -> String {
-    "reframe".to_string()
+    "mt2mx".to_string()
 }
 
 fn default_db_collection() -> String {
-    "reframe_audit".to_string()
+    "mt2mx_audit".to_string()
 }
 
 fn default_publish_mode() -> String {
@@ -462,7 +464,7 @@ fn default_publish_mode() -> String {
 
 /// Package Manager - handles discovery, loading, and validation of packages
 pub struct PackageManager {
-    config: ReframeConfig,
+    config: mt2mxConfig,
     packages: HashMap<String, PackageInfo>,
 }
 
@@ -473,10 +475,10 @@ impl PackageManager {
             Self::load_config(path)?
         } else {
             // Try default location
-            if Path::new("reframe.config.json").exists() {
-                Self::load_config("reframe.config.json")?
+            if Path::new("mt2mx.config.json").exists() {
+                Self::load_config("mt2mx.config.json")?
             } else {
-                info!("No reframe.config.json found, using default configuration");
+                info!("No mt2mx.config.json found, using default configuration");
                 Self::default_config()
             }
         };
@@ -488,20 +490,20 @@ impl PackageManager {
     }
 
     /// Load configuration from file
-    fn load_config(path: &str) -> Result<ReframeConfig, Box<dyn std::error::Error>> {
+    fn load_config(path: &str) -> Result<mt2mxConfig, Box<dyn std::error::Error>> {
         debug!("Loading configuration from: {}", path);
         let content = fs::read_to_string(path)?;
-        let config: ReframeConfig = serde_json::from_str(&content)?;
+        let config: mt2mxConfig = serde_json::from_str(&content)?;
         info!("Configuration loaded successfully from {}", path);
         Ok(config)
     }
 
     /// Create default configuration (uses environment variable or default path)
-    fn default_config() -> ReframeConfig {
-        let package_path = std::env::var("REFRAME_PACKAGE_PATH")
-            .unwrap_or_else(|_| "../reframe-package-swift-cbpr".to_string());
+    fn default_config() -> mt2mxConfig {
+        let package_path = std::env::var("MT2MX_PACKAGE_PATH")
+            .unwrap_or_else(|_| "../mt2mx-package-swift-cbpr".to_string());
 
-        ReframeConfig {
+        mt2mxConfig {
             packages: vec![PackageReference {
                 path: package_path,
                 enabled: true,
@@ -509,6 +511,7 @@ impl PackageManager {
             server: ServerConfig::default(),
             logging: LoggingConfig::default(),
             api_docs: ApiDocsConfig::default(),
+            auth: crate::auth::AuthConfig::default(),
             database: DatabaseConfigFile::default(),
         }
     }
@@ -547,7 +550,7 @@ impl PackageManager {
 
     /// Load a single package from a directory
     fn load_package(&self, package_path: &str) -> Result<PackageInfo, Box<dyn std::error::Error>> {
-        let config_file = format!("{}/reframe-package.json", package_path);
+        let config_file = format!("{}/mt2mx-package.json", package_path);
 
         if !Path::new(&config_file).exists() {
             return Err(format!("Package configuration not found: {}", config_file).into());
@@ -686,10 +689,15 @@ impl PackageManager {
         &self.config.api_docs
     }
 
+    /// Get authentication configuration
+    pub fn get_auth_config(&self) -> &crate::auth::AuthConfig {
+        &self.config.auth
+    }
+
     /// Get default package (first enabled package, or by env var)
     pub fn get_default_package(&self) -> Option<&PackageInfo> {
         // Try to get from environment variable
-        if let Ok(default_id) = std::env::var("REFRAME_DEFAULT_PACKAGE")
+        if let Ok(default_id) = std::env::var("mt2mx_DEFAULT_PACKAGE")
             && let Some(package) = self.packages.get(&default_id)
         {
             return Some(package);
@@ -715,7 +723,7 @@ mod tests {
 
     #[test]
     fn test_default_config() {
-        let config = ReframeConfig::default();
+        let config = mt2mxConfig::default();
         assert_eq!(config.server.port, 3000);
         assert_eq!(config.server.host, "0.0.0.0");
     }

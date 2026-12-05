@@ -1,6 +1,6 @@
-# Reframe Test Suite
+# mt2mx Test Suite
 
-Comprehensive testing framework for the Reframe SWIFT MT ↔ ISO 20022 transformation service, including functional validation, scenario testing, and performance benchmarking.
+Comprehensive testing framework for the mt2mx SWIFT MT ↔ ISO 20022 transformation service, including functional validation, scenario testing, and performance benchmarking.
 
 ## 📋 Table of Contents
 
@@ -16,7 +16,7 @@ Comprehensive testing framework for the Reframe SWIFT MT ↔ ISO 20022 transform
 
 ## Overview
 
-The Reframe test suite provides comprehensive testing capabilities across three key areas:
+The mt2mx test suite provides comprehensive testing capabilities across three key areas:
 
 1. **Functional Testing** - Validates message transformations, generation, and validation
 2. **Scenario Testing** - Tests real-world transformation scenarios with various message types
@@ -45,7 +45,7 @@ The Reframe test suite provides comprehensive testing capabilities across three 
 ### Prerequisites
 
 - Python 3.6+ 
-- Rust and Cargo (for running Reframe)
+- Rust and Cargo (for running mt2mx)
 - Unix-like environment (macOS/Linux)
 
 ### Python Dependencies
@@ -66,7 +66,7 @@ apt-get install apache2-utils
 
 ## Quick Start
 
-### 1. Start Reframe Server
+### 1. Start mt2mx Server
 
 ```bash
 # Build and run in release mode for accurate performance testing
@@ -139,7 +139,7 @@ python3 test_scenarios.py -m camt.054 --export
 
 ### generate_sample.py - Sample Generation
 
-Generates sample SWIFT MT or ISO 20022 messages using the Reframe API.
+Generates sample SWIFT MT or ISO 20022 messages using the mt2mx API.
 
 #### Usage Examples
 
@@ -213,7 +213,7 @@ Advanced performance testing framework designed to measure and validate vertical
 
 - **Throughput**: Requests per second (RPS)
 - **Latency**: P50, P95, P99 percentiles
-- **CPU Usage**: Reframe process CPU utilization
+- **CPU Usage**: mt2mx process CPU utilization
 - **Memory Usage**: RSS (Resident Set Size)
 - **Thread Count**: Number of active threads
 - **Error Rates**: Failed request percentage
@@ -271,7 +271,7 @@ python3 test/performance_test.py --test ab -c 100 -n 10000
 
 | Option | Description | Default |
 |--------|-------------|---------|
-| `--url` | Base URL of Reframe service | http://localhost:3000 |
+| `--url` | Base URL of mt2mx service | http://localhost:3000 |
 | `--test` | Test type: baseline, load, stress, spike, endurance, ab, all | - |
 | `--baseline` | Run baseline test and save results | - |
 | `-c, --concurrency` | Number of concurrent connections | 10 |
@@ -367,9 +367,9 @@ Performance Test Results: Load Test (c=50)
 |========================|===============|
 | Throughput             | 17.96 req/s   |
 | Latency P99            | 1526.52 ms    |
-| Reframe CPU Usage      | 13.5%         |
-| Reframe Memory (RSS)   | 705.33 MB     |
-| Reframe Threads        | 16            |
+| mt2mx CPU Usage      | 13.5%         |
+| mt2mx Memory (RSS)   | 705.33 MB     |
+| mt2mx Threads        | 16            |
 | Concurrent Connections | 50            |
 ```
 
@@ -395,7 +395,7 @@ Performance Test Results: Load Test (c=50)
 ### GitHub Actions Example
 
 ```yaml
-name: Reframe Tests
+name: mt2mx Tests
 on: [push, pull_request]
 
 jobs:
@@ -403,9 +403,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v2
-      - name: Build Reframe
+      - name: Build mt2mx
         run: cargo build --release
-      - name: Start Reframe
+      - name: Start mt2mx
         run: |
           RUST_LOG=info cargo run --release &
           sleep 5
@@ -422,7 +422,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v2
-      - name: Build Reframe
+      - name: Build mt2mx
         run: cargo build --release
       - name: Run performance baseline
         run: |
@@ -476,7 +476,7 @@ pip3 install psutil numpy
 ```
 
 #### 2. Connection Refused
-- Verify Reframe is running: `curl http://localhost:3000/health`
+- Verify mt2mx is running: `curl http://localhost:3000/health`
 - Check correct port: `lsof -i :3000`
 - Use `--url` flag for different server location
 
@@ -512,11 +512,11 @@ python3 performance_test.py --test load --debug
 
 ### Performance Monitoring
 
-Monitor Reframe during tests:
+Monitor mt2mx during tests:
 
 ```bash
 # Watch process stats
-watch -n 1 'ps aux | grep -E "(cargo|reframe)" | grep -v grep'
+watch -n 1 'ps aux | grep -E "(cargo|mt2mx)" | grep -v grep'
 
 # Monitor port connections
 watch -n 1 'netstat -an | grep :3000 | grep ESTABLISHED | wc -l'
@@ -551,5 +551,5 @@ When adding new tests:
 For issues or questions:
 - Check the [Troubleshooting](#troubleshooting) section
 - Review debug output with `--debug` flag
-- Check Reframe logs with `RUST_LOG=debug`
-- Report issues at https://github.com/anthropics/reframe/issues
+- Check mt2mx logs with `RUST_LOG=debug`
+- Report issues at https://github.com/anthropics/mt2mx/issues

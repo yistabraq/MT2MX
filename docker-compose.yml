@@ -2,15 +2,15 @@ services:
   # MongoDB database for audit logging
   mongodb:
     image: mongo:latest
-    container_name: reframe-mongodb
+    container_name: mt2mx-mongodb
     ports:
       - "27017:27017"
     volumes:
       - mongodb-data:/data/db
     environment:
-      - MONGO_INITDB_DATABASE=reframe
+      - MONGO_INITDB_DATABASE=mt2mx
     networks:
-      - reframe-network
+      - mt2mx-network
     healthcheck:
       test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
       interval: 10s
@@ -19,14 +19,15 @@ services:
       start_period: 10s
     restart: unless-stopped
 
-  # Reframe application instance with package-based configuration
-  reframe-app:
+  # mt2mx application instance with package-based configuration
+  mt2mx-app:
     build:
       context: .
       args:
         # Package URL can be configured here or via .env file
-        PACKAGE_URL: ${PACKAGE_URL:-https://github.com/GoPlasmatic/reframe-package-swift-cbpr/releases/download/v2.1.2/reframe-swift-cbpr-v2.1.2.zip}
-    container_name: reframe-app
+        #PACKAGE_URL: ${PACKAGE_URL:-https://github.com/yistabraq/mt2mx-package-swift-cbpr/releases/download/v2.1.2/mt2mx-swift-cbpr-v2.1.2.zip}
+        PACKAGE_URL: ${PACKAGE_URL:-https://github.com/yistabraq/mt2mx-package-swift-cbpr/archive/refs/tags/2.1.4.zip}
+    container_name: mt2mx-app
     depends_on:
       mongodb:
         condition: service_healthy
@@ -34,19 +35,19 @@ services:
       - "3000:3000"
     volumes:
       # Mount logs directory
-      - ./logs:/var/log/reframe
+      - ./logs:/var/log/mt2mx
     environment:
       - RUST_LOG=info
       - TOKIO_WORKER_THREADS=8
-      - REFRAME_PACKAGE_PATH=/packages/swift-cbpr
+      - MT2MX_PACKAGE_PATH=/packages/swift-cbpr
       - API_SERVER_URL=http://localhost:3000
       # Database configuration
       - DB_TYPE=mongodb
       - DB_URI=mongodb://mongodb:27017
-      - DB_NAME=reframe
-      - DB_COLLECTION=reframe_audit
+      - DB_NAME=mt2mx
+      - DB_COLLECTION=mt2mx_audit
     networks:
-      - reframe-network
+      - mt2mx-network
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
       interval: 10s
@@ -62,19 +63,19 @@ services:
       dockerfile: Dockerfile.benchmark
     container_name: benchmark-runner
     depends_on:
-      reframe-app:
+      mt2mx-app:
         condition: service_healthy
     environment:
-      - REFRAME_URL=http://reframe-app:3000
+      - mt2mx_URL=http://mt2mx-app:3000
       - PYTHONUNBUFFERED=1
     networks:
-      - reframe-network
+      - mt2mx-network
     command: python3 /app/test/simple_benchmark.py
     profiles:
       - benchmark
 
 networks:
-  reframe-network:
+  mt2mx-network:
     driver: bridge
 
 volumes:

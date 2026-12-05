@@ -8,7 +8,7 @@ use uuid::Uuid;
 
 use crate::custom_fields::compute_and_store_fields;
 use crate::package_manager::PackageInfo;
-use crate::types::{AppState, ReframeError};
+use crate::types::{AppState, mt2mxError};
 
 /// Extracts workflow errors from the message object
 pub fn extract_workflow_errors(message: &Message) -> Vec<String> {
@@ -110,21 +110,21 @@ pub fn load_scenario_from_package(
     package: &PackageInfo,
     message_type: &str,
     scenario_name: &str,
-) -> Result<Value, ReframeError> {
+) -> Result<Value, mt2mxError> {
     // Load scenarios index from package
     let package_path = PathBuf::from(&package.package_path);
     let scenarios_index_path = package_path.join("scenarios").join("index.json");
 
     // Read and parse the scenarios index
     let index_content = std::fs::read_to_string(&scenarios_index_path).map_err(|e| {
-        ReframeError::generation_error(
+        mt2mxError::generation_error(
             "INDEX_NOT_FOUND",
             format!("Scenarios index not found: {}", e),
         )
     })?;
 
     let index: Value = serde_json::from_str(&index_content).map_err(|e| {
-        ReframeError::generation_error(
+        mt2mxError::generation_error(
             "INDEX_PARSE_ERROR",
             format!("Failed to parse scenarios index: {}", e),
         )
@@ -138,14 +138,14 @@ pub fn load_scenario_from_package(
 
     // Load and parse the scenario file
     let scenario_content = std::fs::read_to_string(&scenario_file).map_err(|_| {
-        ReframeError::generation_error(
+        mt2mxError::generation_error(
             "SCENARIO_FILE_NOT_FOUND",
             format!("Scenario file '{}' not found", scenario_file.display()),
         )
     })?;
 
     serde_json::from_str(&scenario_content).map_err(|e| {
-        ReframeError::generation_error(
+        mt2mxError::generation_error(
             "SCENARIO_PARSE_ERROR",
             format!("Failed to parse scenario file: {}", e),
         )
@@ -158,7 +158,7 @@ fn find_scenario_file(
     package_path: &Path,
     message_type: &str,
     scenario_name: &str,
-) -> Result<PathBuf, ReframeError> {
+) -> Result<PathBuf, mt2mxError> {
     // Normalize message type for case-insensitive matching
     let message_type_normalized = message_type.replace(".", "").to_lowercase();
 
@@ -189,7 +189,7 @@ fn find_scenario_file(
         }
     }
 
-    Err(ReframeError::generation_error(
+    Err(mt2mxError::generation_error(
         "SCENARIO_NOT_FOUND",
         format!(
             "Scenario '{}' not found for message type '{}'",

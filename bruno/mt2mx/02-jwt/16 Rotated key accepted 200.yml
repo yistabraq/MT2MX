@@ -1,0 +1,17 @@
+info:
+  name: 16 JWT rotated key accepted (200)
+  type: http
+  seq: 16
+http:
+  method: POST
+  url: "{{baseUrl}}/api/transform"
+  headers:
+    - name: Authorization
+      value: "Bearer {{jwtRotatedKey}}"
+  body:
+    type: json
+    data: '{"message":"invalid","validation":false}'
+  auth: inherit
+settings:
+  encodeUrl: true
+  timeout: 0

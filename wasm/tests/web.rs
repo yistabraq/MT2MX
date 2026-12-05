@@ -1,4 +1,4 @@
-//! WebAssembly tests for reframe-wasm
+//! WebAssembly tests for mt2mx-wasm
 //!
 //! Run with: wasm-pack test --headless --chrome
 
@@ -6,12 +6,12 @@ use wasm_bindgen_test::*;
 
 wasm_bindgen_test_configure!(run_in_browser);
 
-use reframe_wasm::ReframeEngine;
+use mt2mx_wasm::mt2mxEngine;
 
 /// Test that the engine can be created with empty workflows
 #[wasm_bindgen_test]
 fn test_engine_creation_empty() {
-    let engine = ReframeEngine::new("[]").expect("Failed to create engine");
+    let engine = mt2mxEngine::new("[]").expect("Failed to create engine");
     assert_eq!(engine.workflow_count(), 0);
 }
 
@@ -23,7 +23,7 @@ fn test_engine_creation_categorized() {
         "generate": [],
         "validate": []
     }"#;
-    let engine = ReframeEngine::new(workflows).expect("Failed to create engine");
+    let engine = mt2mxEngine::new(workflows).expect("Failed to create engine");
     assert_eq!(engine.workflow_count(), 0);
     assert_eq!(engine.transform_workflow_count(), 0);
     assert_eq!(engine.generate_workflow_count(), 0);
@@ -33,7 +33,7 @@ fn test_engine_creation_categorized() {
 /// Test workflow IDs output
 #[wasm_bindgen_test]
 fn test_workflow_ids() {
-    let engine = ReframeEngine::new("[]").expect("Failed to create engine");
+    let engine = mt2mxEngine::new("[]").expect("Failed to create engine");
     let ids = engine.workflow_ids();
     assert!(ids.contains("transform"));
     assert!(ids.contains("generate"));
@@ -43,7 +43,7 @@ fn test_workflow_ids() {
 /// Test function names output
 #[wasm_bindgen_test]
 fn test_function_names() {
-    let engine = ReframeEngine::new("[]").expect("Failed to create engine");
+    let engine = mt2mxEngine::new("[]").expect("Failed to create engine");
     let names = engine.function_names();
     // Should contain registered functions
     assert!(names.contains("detect"));
@@ -68,7 +68,7 @@ fn test_engine_with_workflow() {
         }]
     }]"#;
 
-    let engine = ReframeEngine::new(workflows).expect("Failed to create engine");
+    let engine = mt2mxEngine::new(workflows).expect("Failed to create engine");
     assert_eq!(engine.workflow_count(), 1);
     assert_eq!(engine.transform_workflow_count(), 1);
 }
@@ -77,21 +77,21 @@ fn test_engine_with_workflow() {
 #[wasm_bindgen_test]
 fn test_get_workflows() {
     let workflows = "[]";
-    let engine = ReframeEngine::new(workflows).expect("Failed to create engine");
+    let engine = mt2mxEngine::new(workflows).expect("Failed to create engine");
     assert_eq!(engine.get_workflows(), workflows);
 }
 
 /// Test error handling for invalid JSON
 #[wasm_bindgen_test]
 fn test_invalid_json() {
-    let result = ReframeEngine::new("not valid json");
+    let result = mt2mxEngine::new("not valid json");
     assert!(result.is_err());
 }
 
 /// Test error handling for invalid workflow structure
 #[wasm_bindgen_test]
 fn test_invalid_workflow_structure() {
-    let result = ReframeEngine::new(r#"{"invalid": "structure"}"#);
+    let result = mt2mxEngine::new(r#"{"invalid": "structure"}"#);
     // Should succeed but with empty workflows since no valid arrays provided
     assert!(result.is_ok());
 }

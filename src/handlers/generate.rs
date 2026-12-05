@@ -1,4 +1,4 @@
-use axum::{Json, extract::State, http::StatusCode};
+use axum::{Extension, Json, extract::State, http::StatusCode};
 use dataflow_rs::engine::message::Message;
 use std::sync::Arc;
 use std::time::Instant;
@@ -9,7 +9,7 @@ use super::helpers::{
     publish_to_database_with_custom_fields, resolve_package_id,
 };
 use super::types::{SampleGenerationRequest, SampleGenerationResponse};
-use crate::types::{AppState, ReframeError};
+use crate::types::{AppState, mt2mxError};
 
 // Unified sample generation endpoint using workflow engine
 #[utoipa::path(
@@ -26,6 +26,7 @@ use crate::types::{AppState, ReframeError};
 #[instrument(skip(state, request), fields(message_type = request.message_type.as_str()))]
 pub async fn generate_sample(
     State(state): State<AppState>,
+    Extension(identity): Extension<crate::auth::Identity>,
     Json(request): Json<SampleGenerationRequest>,
 ) -> Result<Json<SampleGenerationResponse>, StatusCode> {
     let start_time = Instant::now();
@@ -60,7 +61,7 @@ pub async fn generate_sample(
                     message_type: request.message_type.clone(),
                     result: None,
                     scenario: Some(scenario_name.to_string()),
-                    errors: vec![ReframeError::generation_error(
+                    errors: vec![mt2mxError::generation_error(
                         "PACKAGE_NOT_FOUND",
                         format!("Package '{}' not found", package_id),
                     )],
@@ -94,12 +95,13 @@ pub async fn generate_sample(
     // Prepare message for generation workflow
     // The new plugin approach expects the datafake scenario in the payload itself
     let mut message = Message::new(Arc::new(schema_data));
+    crate::auth::add_client_to_message(&mut message, &identity.client_id);
 
     // Set metadata for workflow detection
     if let Some(metadata_obj) = message.metadata_mut().as_object_mut() {
-        // Add Reframe version
+        // Add mt2mx version
         metadata_obj.insert(
-            "reframe_version".to_string(),
+            "mt2mx_version".to_string(),
             env!("CARGO_PKG_VERSION").to_string().into(),
         );
 
@@ -182,7 +184,7 @@ pub async fn generate_sample(
                         message_type: request.message_type.clone(),
                         result: None,
                         scenario: None,
-                        errors: vec![ReframeError::generation_error(
+                        errors: vec![mt2mxError::generation_error(
                             "NO_RESULT",
                             "Generation workflow did not produce a valid result".to_string(),
                         )],
@@ -212,7 +214,7 @@ pub async fn generate_sample(
                         scenario: None,
                         errors: workflow_errors
                             .into_iter()
-                            .map(|e| ReframeError::generation_error("WORKFLOW_ERROR", e))
+                            .map(|e| mt2mxError::generation_error("WORKFLOW_ERROR", e))
                             .collect(),
                         warnings: Vec::new(),
                         debug_info: None,
@@ -234,7 +236,7 @@ pub async fn generate_sample(
                         message_type: request.message_type.clone(),
                         result: None,
                         scenario: None,
-                        errors: vec![ReframeError::generation_error(
+                        errors: vec![mt2mxError::generation_error(
                             "NO_RESULT",
                             "Generation workflow did not produce a result".to_string(),
                         )],
@@ -264,7 +266,7 @@ pub async fn generate_sample(
                 message_type: request.message_type.clone(),
                 result: None,
                 scenario: None,
-                errors: vec![ReframeError::generation_error(
+                errors: vec![mt2mxError::generation_error(
                     "GENERATION_FAILED",
                     e.to_string(),
                 )],

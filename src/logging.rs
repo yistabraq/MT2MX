@@ -171,7 +171,7 @@ pub fn init_logging(config: LogConfig) -> Result<(), Box<dyn std::error::Error>>
 /// Log system information at startup
 pub fn log_system_info(version: &str) {
     tracing::info!("===========================================");
-    tracing::info!("Reframe Transformation Service");
+    tracing::info!("mt2mx Transformation Service");
     tracing::info!("Version: {}", version);
     tracing::info!(
         "Build: {}",

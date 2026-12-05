@@ -12,6 +12,8 @@ use async_trait::async_trait;
 use dataflow_rs::engine::message::Message;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
+use crate::graphql::aggregation_types::{AggregationResult, SortInput};
+use crate::graphql::types::{MessageConnection, MessageFilter};
 
 /// Supported database types
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -19,6 +21,8 @@ use std::sync::Arc;
 pub enum DatabaseType {
     #[serde(rename = "mongodb")]
     MongoDB,
+    #[serde(rename = "none")]
+    None,
     // Future support:
     // PostgreSQL,
     // MySQL,
@@ -49,6 +53,28 @@ pub trait DatabaseClient: Send + Sync {
 
     /// Health check: verify database connectivity
     async fn ping(&self) -> Result<(), String>;
+
+    /// Find audit records for GraphQL with optional server-side client isolation.
+    async fn find_messages(
+        &self,
+        filter: Option<MessageFilter>,
+        sort: Option<Vec<SortInput>>,
+        limit: Option<i64>,
+        offset: Option<i64>,
+        recompute_custom_fields: bool,
+        client_id_scope: Option<&str>,
+    ) -> Result<MessageConnection, String>;
+
+    /// Aggregate audit records for GraphQL with optional server-side client isolation.
+    async fn aggregate(
+        &self,
+        filter: Option<MessageFilter>,
+        group_by: &[crate::graphql::aggregation_types::GroupByInput],
+        metrics: &[crate::graphql::aggregation_types::MetricInput],
+        sort: Option<&[SortInput]>,
+        limit: Option<i64>,
+        client_id_scope: Option<&str>,
+    ) -> Result<AggregationResult, String>;
 }
 
 /// Generic database configuration
@@ -98,8 +124,8 @@ impl DatabaseConfig {
     /// Load database configuration from config file and environment variables
     pub fn load() -> Self {
         // Load config from file
-        let config_content = if std::path::Path::new("reframe.config.json").exists() {
-            std::fs::read_to_string("reframe.config.json").ok()
+        let config_content = if std::path::Path::new("mt2mx.config.json").exists() {
+            std::fs::read_to_string("mt2mx.config.json").ok()
         } else {
             None
         };
@@ -109,15 +135,33 @@ impl DatabaseConfig {
 
         // Get database config section
         let db_config_section = config.as_ref().and_then(|c| c.get("database"));
+        let storage_section = config.as_ref().and_then(|c| c.get("storage"));
 
         // Create ConfigLoader
         let loader = crate::utils::ConfigLoader::new(db_config_section);
 
-        // Get database type
-        let db_type_str = loader.get_string("DB_TYPE", &["type"], "mongodb");
-        let db_type = match db_type_str.to_lowercase().as_str() {
+        // Get storage backend: STORAGE_BACKEND > storage.backend > legacy database.type > mongodb
+        let storage_backend = std::env::var("STORAGE_BACKEND").ok().unwrap_or_else(|| {
+            storage_section
+                .and_then(|s| s.get("backend"))
+                .and_then(|v| v.as_str())
+                .map(str::to_string)
+                .or_else(|| {
+                    db_config_section
+                        .and_then(|d| d.get("type"))
+                        .and_then(|v| v.as_str())
+                        .map(str::to_string)
+                })
+                .unwrap_or_else(|| "mongodb".to_string())
+        });
+
+        let db_type = match storage_backend.to_lowercase().as_str() {
             "mongodb" => DatabaseType::MongoDB,
-            _ => panic!("Unsupported database type: {}", db_type_str),
+            "none" => DatabaseType::None,
+            other => {
+                tracing::warn!(backend = %other, "Unsupported storage backend; using MongoDB for compatibility");
+                DatabaseType::MongoDB
+            }
         };
 
         // Get connection settings using ConfigLoader
@@ -145,9 +189,9 @@ impl DatabaseConfig {
         );
 
         // Get storage settings
-        let database_name = loader.get_string("DB_NAME", &["storage", "database"], "reframe");
+        let database_name = loader.get_string("DB_NAME", &["storage", "database"], "mt2mx");
         let collection_name =
-            loader.get_string("DB_COLLECTION", &["storage", "collection"], "reframe_audit");
+            loader.get_string("DB_COLLECTION", &["storage", "collection"], "mt2mx_audit");
 
         // Get publish mode
         let publish_mode_str =
@@ -158,21 +202,12 @@ impl DatabaseConfig {
         };
 
         // Get persistence options
-        let persist_transform = loader.get_bool(
-            "DB_PERSIST_TRANSFORM",
-            &["options", "persist_transform"],
-            true,
-        );
-        let persist_validate = loader.get_bool(
-            "DB_PERSIST_VALIDATE",
-            &["options", "persist_validate"],
-            false,
-        );
-        let persist_generate = loader.get_bool(
-            "DB_PERSIST_GENERATE",
-            &["options", "persist_generate"],
-            false,
-        );
+        let persist_transform = matches!(db_type, DatabaseType::MongoDB)
+            && loader.get_bool("DB_PERSIST_TRANSFORM", &["options", "persist_transform"], true);
+        let persist_validate = matches!(db_type, DatabaseType::MongoDB)
+            && loader.get_bool("DB_PERSIST_VALIDATE", &["options", "persist_validate"], false);
+        let persist_generate = matches!(db_type, DatabaseType::MongoDB)
+            && loader.get_bool("DB_PERSIST_GENERATE", &["options", "persist_generate"], false);
 
         Self {
             db_type,
@@ -203,10 +238,43 @@ pub async fn create_database_client(
         DatabaseType::MongoDB => {
             let client = mongodb::MongoDBClient::new(config, package_manager).await?;
             Ok(Arc::new(client))
-        } // Future implementations:
-          // DatabaseType::PostgreSQL => {
-          //     let client = postgresql::PostgreSQLClient::new(config).await?;
-          //     Ok(Arc::new(client))
-          // }
+        }
+        DatabaseType::None => Ok(Arc::new(NoopStore)),
+    }
+}
+
+#[derive(Debug, Default)]
+pub struct NoopStore;
+
+#[async_trait]
+impl DatabaseClient for NoopStore {
+    fn publish_message(self: Arc<Self>, _message: &Message) {}
+
+    async fn ping(&self) -> Result<(), String> {
+        Ok(())
+    }
+
+    async fn find_messages(
+        &self,
+        _filter: Option<MessageFilter>,
+        _sort: Option<Vec<SortInput>>,
+        _limit: Option<i64>,
+        _offset: Option<i64>,
+        _recompute_custom_fields: bool,
+        _client_id_scope: Option<&str>,
+    ) -> Result<MessageConnection, String> {
+        Err("Storage is disabled (storage.backend=none)".to_string())
+    }
+
+    async fn aggregate(
+        &self,
+        _filter: Option<MessageFilter>,
+        _group_by: &[crate::graphql::aggregation_types::GroupByInput],
+        _metrics: &[crate::graphql::aggregation_types::MetricInput],
+        _sort: Option<&[SortInput]>,
+        _limit: Option<i64>,
+        _client_id_scope: Option<&str>,
+    ) -> Result<AggregationResult, String> {
+        Err("Storage is disabled (storage.backend=none)".to_string())
     }
 }

@@ -1,4 +1,4 @@
-# 🏗️ Reframe v3.1.1: Technical Architecture & Design
+# 🏗️ mt2mx v3.1.1: Technical Architecture & Design
 
 ## Table of Contents
 
@@ -20,12 +20,12 @@
 
 ## Overview
 
-Reframe v3.1.1 is an enterprise-grade bidirectional SWIFT MT ↔ ISO 20022 transformation engine built in Rust. This release introduces a unified package-based architecture with configuration-driven design, providing financial institutions with a transparent, high-performance, and fully auditable message transformation solution.
+mt2mx v3.1.1 is an enterprise-grade bidirectional SWIFT MT ↔ ISO 20022 transformation engine built in Rust. This release introduces a unified package-based architecture with configuration-driven design, providing financial institutions with a transparent, high-performance, and fully auditable message transformation solution.
 
 ### What's New in v3.1.1
 
-- **Package-Based Architecture**: External workflow packages with reframe-package.json configuration
-- **Configuration-Driven**: Runtime configuration via reframe.config.json with environment variable overrides
+- **Package-Based Architecture**: External workflow packages with mt2mx-package.json configuration
+- **Configuration-Driven**: Runtime configuration via mt2mx.config.json with environment variable overrides
 - **Unified Transformation Engine**: Single bidirectional engine handling both MT→MX and MX→MT transformations
 - **GraphQL API**: Query transformation history with custom fields support
 - **Custom Fields**: Package-specific computed fields using JSONLogic expressions
@@ -53,7 +53,7 @@ Reframe v3.1.1 is an enterprise-grade bidirectional SWIFT MT ↔ ISO 20022 trans
 
 ### 🔧 **Configuration-Driven Architecture**
 - External package-based workflow system
-- Runtime configuration via reframe.config.json
+- Runtime configuration via mt2mx.config.json
 - Environment variable overrides for deployment flexibility
 - Hot-reloadable workflow configurations
 
@@ -131,7 +131,7 @@ graph TB
         PKG_MGR[Package Manager<br/>Discovery & Loading]
 
         subgraph "External Package"
-            PKG_CONFIG[reframe-package.json<br/>Package Configuration]
+            PKG_CONFIG[mt2mx-package.json<br/>Package Configuration]
             WF_TRANSFORM[Transform Workflows<br/>Bidirectional Rules]
             WF_GENERATE[Generate Workflows<br/>Sample Creation]
             WF_VALIDATE[Validate Workflows<br/>Compliance Checks]
@@ -140,7 +140,7 @@ graph TB
     end
 
     subgraph "Configuration"
-        CONFIG[reframe.config.json<br/>Runtime Configuration]
+        CONFIG[mt2mx.config.json<br/>Runtime Configuration]
         ENV_VARS[Environment Variables<br/>Deployment Overrides]
     end
 
@@ -205,7 +205,7 @@ graph TB
 - Initializes Axum HTTP server
 - Sets up unified route handlers
 - Manages engine lifecycle
-- Loads configuration from reframe.config.json
+- Loads configuration from mt2mx.config.json
 
 ### 2. **API Handlers** (`src/handlers.rs`)
 - **Unified Transform Handler**: Auto-detects message format and direction
@@ -216,7 +216,7 @@ graph TB
 - Response formatting and error handling
 
 ### 3. **Package Manager** (`src/package_manager.rs`)
-- Package discovery and loading from reframe.config.json
+- Package discovery and loading from mt2mx.config.json
 - Package validation and version compatibility
 - Configuration management with environment variable overrides
 - Runtime package information and metadata
@@ -287,8 +287,8 @@ graph TB
 External packages follow this standardized structure:
 
 ```
-reframe-package-swift-cbpr/
-├── reframe-package.json    # Package configuration
+mt2mx-package-swift-cbpr/
+├── mt2mx-package.json    # Package configuration
 ├── transform/
 │   ├── index.json          # Unified workflow index
 │   ├── outgoing/           # MT → MX transformations
@@ -323,7 +323,7 @@ reframe-package-swift-cbpr/
 
 ### Package Configuration
 
-**reframe-package.json**:
+**mt2mx-package.json**:
 
 ```json
 {
@@ -366,13 +366,13 @@ reframe-package-swift-cbpr/
 
 ### Runtime Configuration
 
-**reframe.config.json** (project root):
+**mt2mx.config.json** (project root):
 
 ```json
 {
   "packages": [
     {
-      "path": "../reframe-package-swift-cbpr",
+      "path": "../mt2mx-package-swift-cbpr",
       "enabled": true
     }
   ],
@@ -381,7 +381,7 @@ reframe-package-swift-cbpr/
     "port": 3000,
     "runtime": {
       "tokio_worker_threads": "auto",
-      "thread_name_prefix": "reframe-worker"
+      "thread_name_prefix": "mt2mx-worker"
     }
   },
   "logging": {
@@ -394,30 +394,30 @@ reframe-package-swift-cbpr/
     "file_output": {
       "enabled": false,
       "directory": "./logs",
-      "file_prefix": "reframe",
+      "file_prefix": "mt2mx",
       "rotation": "daily"
     }
   },
   "api_docs": {
     "enabled": true,
-    "title": "Reframe API",
+    "title": "mt2mx API",
     "version": "3.1.1",
     "description": "Enterprise-grade bidirectional SWIFT MT ↔ ISO 20022 transformation service",
     "contact": {
       "name": "Plasmatic Team",
-      "email": "enquires@goplasmatic.io"
+      "email": "enquires@yistabraq.io"
     },
     "license": {
       "name": "Apache 2.0",
       "identifier": "Apache-2.0",
       "url": "https://opensource.org/license/apache-2-0"
     },
-    "external_docs_url": "https://sandbox.goplasmatic.io",
+    "external_docs_url": "https://sandbox.yistabraq.io",
     "server_url": "http://localhost:3000"
   },
   "defaults": {
     "package_id": null,
-    "package_path": "../reframe-package-swift-cbpr"
+    "package_path": "../mt2mx-package-swift-cbpr"
   }
 }
 ```
@@ -427,14 +427,14 @@ reframe-package-swift-cbpr/
 Configuration values are resolved in this order (highest to lowest priority):
 
 1. **Environment Variables** (highest priority)
-2. **reframe.config.json** file
+2. **mt2mx.config.json** file
 3. **Built-in Defaults** (lowest priority)
 
 ### Environment Variables
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `REFRAME_PACKAGE_PATH` | Path to workflow package | `../reframe-package-swift-cbpr` |
+| `MT2MX_PACKAGE_PATH` | Path to workflow package | `../mt2mx-package-swift-cbpr` |
 | `TOKIO_WORKER_THREADS` | Async runtime worker threads | CPU count |
 | `API_SERVER_URL` | OpenAPI server URL override | `http://localhost:3000` |
 | `RUST_LOG` | Logging level | `info` |
@@ -786,7 +786,7 @@ Key metrics to monitor:
 
 ## Conclusion
 
-Reframe v3.1.1 represents a significant advancement with its unified package-based architecture. The configuration-driven design with external packages provides:
+mt2mx v3.1.1 represents a significant advancement with its unified package-based architecture. The configuration-driven design with external packages provides:
 
 - **Scalability**: From single instances to global deployments
 - **Maintainability**: Clear separation of concerns and modular design

@@ -1,3 +1,4 @@
+use super::{aggregation_builder, filter_builder};
 use super::{DatabaseClient, DatabaseConfig, PublishMode};
 use async_trait::async_trait;
 use dataflow_rs::engine::message::Message;
@@ -149,171 +150,9 @@ impl MongoDBClient {
         limit: Option<i64>,
         offset: Option<i64>,
         recompute_custom_fields: bool,
+        client_id_scope: Option<&str>,
     ) -> Result<MessageConnection, String> {
-        let collection = self.database.collection::<Document>(&self.collection_name);
-
-        // Build filter document
-        let mut query = doc! {};
-
-        if let Some(f) = filter {
-            if let Some(msg_type) = f.message_type {
-                query.insert("context.metadata.message_type_hint", msg_type);
-            }
-            if let Some(direction) = f.direction {
-                query.insert("context.metadata.direction", direction);
-            }
-            if let Some(success) = f.success {
-                // Fixed: Check errors array instead of non-existent "success" field
-                if !success {
-                    // User wants failures - show messages with errors
-                    query.insert("errors", doc! { "$exists": true, "$ne": [] });
-                } else {
-                    // User wants successes - show messages without errors
-                    query.insert(
-                        "$or",
-                        vec![
-                            doc! { "errors": { "$exists": false } },
-                            doc! { "errors": { "$size": 0 } },
-                        ],
-                    );
-                }
-            }
-            if let Some(date_from) = f.date_from {
-                query.insert(
-                    "timestamp",
-                    doc! { "$gte": mongodb::bson::DateTime::from_chrono(date_from) },
-                );
-            }
-            if let Some(date_to) = f.date_to {
-                let existing_timestamp = query.get("timestamp");
-                match existing_timestamp {
-                    Some(mongodb::bson::Bson::Document(ts_doc)) => {
-                        let mut new_ts = ts_doc.clone();
-                        new_ts.insert("$lte", mongodb::bson::DateTime::from_chrono(date_to));
-                        query.insert("timestamp", new_ts);
-                    }
-                    None => {
-                        query.insert(
-                            "timestamp",
-                            doc! { "$lte": mongodb::bson::DateTime::from_chrono(date_to) },
-                        );
-                    }
-                    _ => {}
-                }
-            }
-            if let Some(search) = f.search {
-                // Text search requires a text index
-                query.insert("$text", doc! { "$search": search });
-            }
-            let package_id_opt = f.package_id.clone();
-            if let Some(ref package_id) = package_id_opt {
-                query.insert("context.metadata.package_id", package_id.clone());
-            }
-            if let Some(custom_filters) = f.custom_field_filters {
-                // Apply custom field filters (requires package_id)
-                let pkg_id =
-                    package_id_opt.ok_or("package_id required when using custom_field_filters")?;
-                if let Err(e) = apply_custom_field_filters(&mut query, &custom_filters, &pkg_id) {
-                    return Err(format!("Invalid custom field filters: {}", e));
-                }
-            }
-
-            // Handle PathFilter for dynamic field access
-            if let Some(path_filters) = f.path {
-                for path_filter in path_filters {
-                    let field_path = normalize_field_path(&path_filter.field);
-                    apply_path_filter(&mut query, &field_path, &path_filter.value)?;
-                }
-            }
-        }
-
-        // Get total count
-        let total_count = collection
-            .count_documents(query.clone())
-            .await
-            .map_err(|e| format!("Failed to count documents: {}", e))?
-            as i64;
-
-        // Query with pagination
-        let limit = limit.unwrap_or(50).min(1000);
-        let offset = offset.unwrap_or(0);
-
-        // Build sort document
-        let sort_doc = if let Some(sort_inputs) = sort {
-            build_sort_document(&sort_inputs)
-        } else {
-            // Default sort by timestamp descending
-            doc! { "timestamp": -1 }
-        };
-
-        let mut cursor = collection
-            .find(query)
-            .sort(sort_doc)
-            .skip(offset as u64)
-            .limit(limit)
-            .await
-            .map_err(|e| format!("MongoDB query failed: {}", e))?;
-
-        let mut messages = Vec::new();
-        while cursor
-            .advance()
-            .await
-            .map_err(|e| format!("Cursor error: {}", e))?
-        {
-            let doc = cursor
-                .deserialize_current()
-                .map_err(|e| format!("Failed to deserialize document: {}", e))?;
-            let message = document_to_transformation_message(doc)?;
-            messages.push(message);
-        }
-
-        // Compute runtime and hybrid custom fields at query time
-        for message in &mut messages {
-            if let Some(package_id) = &message.package_id {
-                // Get package custom field definitions
-                let pm = self.package_manager.read().unwrap();
-                if let Some(package) = pm.get_package(package_id.as_str()) {
-                    let custom_field_defs = package.custom_fields.clone();
-                    drop(pm); // Release lock early
-
-                    // Skip if package has no custom fields
-                    if custom_field_defs.is_empty() {
-                        continue;
-                    }
-
-                    // Compute runtime fields (and hybrid if recompute requested)
-                    let computed = crate::custom_fields::compute_runtime_fields(
-                        message,
-                        &custom_field_defs,
-                        recompute_custom_fields,
-                    );
-
-                    // Merge computed fields with existing custom_fields
-                    if !computed.is_empty() {
-                        if let Some(serde_json::Value::Object(ref mut obj)) = message.custom_fields
-                        {
-                            // Merge: computed fields override stored fields if recompute is true
-                            for (key, value) in computed {
-                                obj.insert(key, value);
-                            }
-                        } else {
-                            // No existing custom fields, create new object
-                            message.custom_fields = Some(
-                                serde_json::to_value(&computed).unwrap_or(serde_json::json!({})),
-                            );
-                        }
-                    }
-                }
-            }
-        }
-
-        let has_next_page = (offset + limit) < total_count;
-
-        Ok(MessageConnection {
-            messages,
-            total_count,
-            has_next_page,
-        })
+        self.find_messages_impl(filter, sort, limit, offset, recompute_custom_fields, client_id_scope).await
     }
 
     /// Execute aggregation query
@@ -327,24 +166,143 @@ impl MongoDBClient {
         metrics: &[crate::graphql::aggregation_types::MetricInput],
         sort: Option<&[crate::graphql::aggregation_types::SortInput]>,
         limit: Option<i64>,
+        client_id_scope: Option<&str>,
     ) -> Result<crate::graphql::aggregation_types::AggregationResult, String> {
-        use super::aggregation_builder;
-        use super::filter_builder;
-        use crate::graphql::aggregation_types::{
-            AggregationMetadata, AggregationResult, DataPoint,
+        self.aggregate_impl(filter, group_by, metrics, sort, limit, client_id_scope).await
+    }
+
+    /// Find messages implementation
+    ///
+    /// Concrete implementation of the message finding logic, including filtering,
+    /// sorting, and pagination. Used by the GraphQL query method.
+    async fn find_messages_impl(
+        &self,
+        filter: Option<MessageFilter>,
+        sort: Option<Vec<crate::graphql::aggregation_types::SortInput>>,
+        limit: Option<i64>,
+        offset: Option<i64>,
+        recompute_custom_fields: bool,
+        client_id_scope: Option<&str>,
+    ) -> Result<MessageConnection, String> {
+        let collection = self.database.collection::<Document>(&self.collection_name);
+        let mut query = doc! {};
+
+        if let Some(client_id) = client_id_scope {
+            query.insert("context.client_id", client_id);
+        }
+
+        if let Some(f) = filter {
+            if let Some(message_type) = f.message_type {
+                query.insert("context.metadata.message_type_hint", message_type);
+            }
+            if let Some(direction) = f.direction {
+                query.insert("context.metadata.direction", direction);
+            }
+            if let Some(success) = f.success {
+                if success {
+                    query.insert("$or", vec![
+                        doc! { "errors": { "$exists": false } },
+                        doc! { "errors": { "$size": 0 } },
+                    ]);
+                } else {
+                    query.insert("errors", doc! { "$exists": true, "$ne": [] });
+                }
+            }
+            if let Some(package_id) = f.package_id {
+                query.insert("context.metadata.package_id", package_id.clone());
+                if let Some(custom_filters) = f.custom_field_filters {
+                    apply_custom_field_filters(&mut query, &custom_filters, &package_id)?;
+                }
+            } else if let Some(_custom_filters) = f.custom_field_filters {
+                return Err("package_id required when using custom_field_filters".to_string());
+            }
+            if let Some(path_filters) = f.path {
+                for path_filter in path_filters {
+                    let field_path = normalize_field_path(&path_filter.field);
+                    apply_path_filter(&mut query, &field_path, &path_filter.value)?;
+                }
+            }
+        }
+
+        let total_count = collection
+            .count_documents(query.clone())
+            .await
+            .map_err(|error| format!("Failed to count documents: {}", error))? as i64;
+        let limit = limit.unwrap_or(50).min(1000);
+        let offset = offset.unwrap_or(0);
+
+        let sort_document = if let Some(sort_inputs) = sort {
+            build_sort_document(&sort_inputs)
+        } else {
+            doc! { "timestamp": -1 }
         };
+
+        let mut cursor = collection
+            .find(query)
+            .sort(sort_document)
+            .skip(offset as u64)
+            .limit(limit)
+            .await
+            .map_err(|error| format!("MongoDB query failed: {}", error))?;
+
+        let mut messages = Vec::new();
+        while cursor.advance().await.map_err(|error| format!("Cursor error: {}", error))? {
+            let document = cursor
+                .deserialize_current()
+                .map_err(|error| format!("Failed to deserialize document: {}", error))?;
+            let mut message = document_to_transformation_message(document)?;
+
+            if recompute_custom_fields
+                && let Some(package_id) = message.package_id.clone()
+            {
+                let pm = self.package_manager.read().unwrap();
+                if let Some(package) = pm.get_package(&package_id) {
+                    let computed = crate::custom_fields::compute_runtime_fields(
+                        &message,
+                        &package.custom_fields,
+                        true,
+                    );
+                    if !computed.is_empty() {
+                        message.custom_fields = Some(serde_json::to_value(computed).unwrap_or_else(|_| serde_json::json!({})));
+                    }
+                }
+            }
+            messages.push(message);
+        }
+
+        Ok(MessageConnection {
+            messages,
+            total_count,
+            has_next_page: (offset + limit) < total_count,
+        })
+    }
+
+    /// Aggregate implementation
+    ///
+    /// Concrete implementation of the aggregation logic, including building the
+    /// pipeline, executing the aggregation, and processing the results. Used by the
+    /// GraphQL query method.
+    async fn aggregate_impl(
+        &self,
+        filter: Option<MessageFilter>,
+        group_by: &[crate::graphql::aggregation_types::GroupByInput],
+        metrics: &[crate::graphql::aggregation_types::MetricInput],
+        sort: Option<&[crate::graphql::aggregation_types::SortInput]>,
+        limit: Option<i64>,
+        client_id_scope: Option<&str>,
+    ) -> Result<crate::graphql::aggregation_types::AggregationResult, String> {
+        use crate::graphql::aggregation_types::{AggregationMetadata, AggregationResult, DataPoint};
         use crate::utils::bson_to_json;
 
-        let collection = self.database.collection::<Document>(&self.collection_name);
-
-        // Build filter query
-        let filter_query = if let Some(f) = filter {
-            filter_builder::build_mongodb_filter(&f)?
+        let mut filter_query = if let Some(filter) = filter {
+            filter_builder::build_mongodb_filter(&filter)?
         } else {
             Document::new()
         };
+        if let Some(client_id) = client_id_scope {
+            filter_query.insert("context.client_id", client_id);
+        }
 
-        // Build aggregation pipeline
         let pipeline = aggregation_builder::build_aggregation_pipeline(
             filter_query,
             group_by,
@@ -353,54 +311,40 @@ impl MongoDBClient {
             limit,
         )?;
 
-        debug!("Aggregation pipeline: {:?}", pipeline);
-
-        // Execute aggregation
+        let collection = self.database.collection::<Document>(&self.collection_name);
         let mut cursor = collection
             .aggregate(pipeline)
             .await
-            .map_err(|e| format!("Aggregation execution failed: {}", e))?;
-
-        // Collect results
+            .map_err(|error| format!("Aggregation execution failed: {}", error))?;
         let mut data = Vec::new();
-        while cursor
-            .advance()
-            .await
-            .map_err(|e| format!("Cursor error: {}", e))?
-        {
-            let doc = cursor
+        while cursor.advance().await.map_err(|error| format!("Cursor error: {}", error))? {
+            let document = cursor
                 .deserialize_current()
-                .map_err(|e| format!("Deserialization error: {}", e))?;
-
-            let group_val = doc
-                .get("group")
-                .and_then(|v| bson_to_json(v).ok())
-                .unwrap_or(serde_json::json!({}));
-
-            let metrics_val = doc
-                .get("metrics")
-                .and_then(|v| bson_to_json(v).ok())
-                .unwrap_or(serde_json::json!({}));
-
+                .map_err(|error| format!("Deserialization error: {}", error))?;
             data.push(DataPoint {
-                group: group_val,
-                metrics: metrics_val,
+                group: document
+                    .get("group")
+                    .and_then(|value| bson_to_json(value).ok())
+                    .unwrap_or_else(|| serde_json::json!({})),
+                metrics: document
+                    .get("metrics")
+                    .and_then(|value| bson_to_json(value).ok())
+                    .unwrap_or_else(|| serde_json::json!({})),
             });
         }
 
         let total_groups = data.len() as i64;
-
         Ok(AggregationResult {
             data,
             total_groups,
-            execution_time_ms: 0.0, // Set by GraphQL resolver
+            execution_time_ms: 0.0,
             metadata: AggregationMetadata {
                 group_by_fields: group_by
                     .iter()
-                    .map(|g| g.r#as.as_ref().unwrap_or(&g.field).clone())
+                    .map(|group| group.r#as.as_ref().unwrap_or(&group.field).clone())
                     .collect(),
-                metric_fields: metrics.iter().map(|m| m.r#as.clone()).collect(),
-                total_messages: 0, // Optional: add separate count query if needed
+                metric_fields: metrics.iter().map(|metric| metric.r#as.clone()).collect(),
+                total_messages: 0,
             },
         })
     }
@@ -668,49 +612,55 @@ fn build_sort_document(sort_inputs: &[crate::graphql::aggregation_types::SortInp
 
 #[async_trait]
 impl DatabaseClient for MongoDBClient {
-    /// Publish a transformation message to MongoDB
-    ///
-    /// Depending on publish_mode:
-    /// - Async: Spawns tokio task (fire-and-forget, no error handling)
-    /// - Sync: Blocks until acknowledgement (errors logged but not propagated)
     fn publish_message(self: Arc<Self>, message: &Message) {
         let message_clone = message.clone();
-
         match self.publish_mode {
             PublishMode::Async => {
-                // Fire-and-forget: spawn async task
                 tokio::spawn(async move {
-                    if let Err(e) = self.publish_message_internal(&message_clone).await {
-                        error!(
-                            error = %e,
-                            message_id = %message_clone.id,
-                            "Failed to publish message to MongoDB (async mode)"
-                        );
+                    if let Err(error) = self.publish_message_internal(&message_clone).await {
+                        error!(error = %error, message_id = %message_clone.id, "Failed to publish message to MongoDB (async mode)");
                     }
                 });
             }
             PublishMode::Sync => {
-                // Block until acknowledgement
                 tokio::spawn(async move {
-                    if let Err(e) = self.publish_message_internal(&message_clone).await {
-                        error!(
-                            error = %e,
-                            message_id = %message_clone.id,
-                            "Failed to publish message to MongoDB (sync mode)"
-                        );
+                    if let Err(error) = self.publish_message_internal(&message_clone).await {
+                        error!(error = %error, message_id = %message_clone.id, "Failed to publish message to MongoDB (sync mode)");
                     }
                 });
             }
         }
     }
 
-    /// Health check: verify MongoDB connectivity
     async fn ping(&self) -> Result<(), String> {
         self.database
             .run_command(doc! { "ping": 1 })
             .await
-            .map_err(|e| format!("MongoDB ping failed: {}", e))?;
-
+            .map_err(|error| format!("MongoDB ping failed: {}", error))?;
         Ok(())
+    }
+
+    async fn find_messages(
+        &self,
+        filter: Option<MessageFilter>,
+        sort: Option<Vec<crate::graphql::aggregation_types::SortInput>>,
+        limit: Option<i64>,
+        offset: Option<i64>,
+        recompute_custom_fields: bool,
+        client_id_scope: Option<&str>,
+    ) -> Result<MessageConnection, String> {
+        self.find_messages_impl(filter, sort, limit, offset, recompute_custom_fields, client_id_scope).await
+    }
+
+    async fn aggregate(
+        &self,
+        filter: Option<MessageFilter>,
+        group_by: &[crate::graphql::aggregation_types::GroupByInput],
+        metrics: &[crate::graphql::aggregation_types::MetricInput],
+        sort: Option<&[crate::graphql::aggregation_types::SortInput]>,
+        limit: Option<i64>,
+        client_id_scope: Option<&str>,
+    ) -> Result<crate::graphql::aggregation_types::AggregationResult, String> {
+        self.aggregate_impl(filter, group_by, metrics, sort, limit, client_id_scope).await
     }
 }

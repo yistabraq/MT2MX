@@ -1,22 +1,22 @@
 <div align="center">
   <img src="https://avatars.githubusercontent.com/u/207296579?s=200&v=4" alt="Plasmatic Logo" width="120" height="120">
-  <h1>Reframe</h1>
+  <h1>mt2mx</h1>
   <p><strong>A Universal Message Transformation Engine</strong></p>
   <p>High-performance, package-based transformation engine for financial messaging standards</p>
   <br>
 
   [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
   [![Rust](https://img.shields.io/badge/Rust-1.89+-orange)](https://rust-lang.org)
-  [![Docker](https://img.shields.io/badge/Docker-Ready-blue)](https://hub.docker.com/r/plasmatic/reframe)
+  [![Docker](https://img.shields.io/badge/Docker-Ready-blue)](https://hub.docker.com/r/plasmatic/mt2mx)
 
   [📚 **Documentation**](docs/) | [🔧 **Installation**](docs/installation.md) | [🏗️ **Architecture**](docs/architecture.md) | [🐳 **Docker Guide**](DOCKER.md)
 </div>
 
 ---
 
-## 🌟 What is Reframe?
+## 🌟 What is mt2mx?
 
-**Reframe v3.1** is a **universal transformation engine** designed for financial messaging. Unlike traditional solutions, Reframe separates the core engine from transformation logic, allowing you to:
+**mt2mx v3.1** is a **universal transformation engine** designed for financial messaging. Unlike traditional solutions, mt2mx separates the core engine from transformation logic, allowing you to:
 
 - 🔌 **Load any transformation package** - Not limited to any specific standard
 - 🔄 **Process bidirectionally** - Transform messages in both directions seamlessly
@@ -25,11 +25,11 @@
 
 ### Package-Based Architecture
 
-Reframe is **not** specific to SWIFT or any particular standard. It's a general-purpose engine that loads transformation packages:
+mt2mx is **not** specific to SWIFT or any particular standard. It's a general-purpose engine that loads transformation packages:
 
 ```
 ┌─────────────────────────────────┐
-│   Reframe Engine (v3.1)         │
+│   mt2mx Engine (v3.1)         │
 │   • Transformation workflows    │
 │   • Sample generation           │
 │   • Message validation          │
@@ -46,7 +46,7 @@ Reframe is **not** specific to SWIFT or any particular standard. It's a general-
 └─────────────────────────────────┘
 ```
 
-**Example Package**: [SWIFT CBPR+ MT ↔ ISO 20022](https://github.com/GoPlasmatic/reframe-package-swift-cbpr) - SR2025 compliant bidirectional transformations
+**Example Package**: [SWIFT CBPR+ MT ↔ ISO 20022](https://github.com/yistabraq/mt2mx-package-swift-cbpr) - SR2025 compliant bidirectional transformations
 
 ---
 
@@ -78,8 +78,8 @@ Reframe is **not** specific to SWIFT or any particular standard. It's a general-
 
 - **Open Source**: Apache 2.0 licensed
 - **Auditable Rules**: All transformation logic in JSON
-- **Workflow Engine**: Powered by [dataflow-rs](https://github.com/GoPlasmatic/dataflow-rs)
-- **Declarative Logic**: Uses [datalogic-rs](https://github.com/GoPlasmatic/datalogic-rs)
+- **Workflow Engine**: Powered by [dataflow-rs](https://github.com/yistabraq/dataflow-rs)
+- **Declarative Logic**: Uses [datalogic-rs](https://github.com/yistabraq/datalogic-rs)
 
 ### 📊 **Custom Fields & Analytics**
 
@@ -103,9 +103,9 @@ Reframe is **not** specific to SWIFT or any particular standard. It's a general-
 ### Option 1: Docker (Recommended)
 
 ```bash
-# 1. Clone Reframe
-git clone https://github.com/GoPlasmatic/Reframe.git
-cd Reframe
+# 1. Clone mt2mx
+git clone https://github.com/yistabraq/mt2mx.git
+cd mt2mx
 
 # 2. Run with docker-compose (downloads package automatically)
 docker-compose up -d
@@ -122,18 +122,18 @@ open http://localhost:3000/swagger-ui
 ### Option 2: From Source
 
 ```bash
-# 1. Clone Reframe engine
-git clone https://github.com/GoPlasmatic/Reframe.git
-cd Reframe
+# 1. Clone mt2mx engine
+git clone https://github.com/yistabraq/mt2mx.git
+cd mt2mx
 
 # 2. Clone a transformation package
 cd ..
-git clone https://github.com/GoPlasmatic/reframe-package-swift-cbpr.git
-cd Reframe
+git clone https://github.com/yistabraq/mt2mx-package-swift-cbpr.git
+cd mt2mx
 
 # 3. Build and run
 cargo build --release
-REFRAME_PACKAGE_PATH=../reframe-package-swift-cbpr cargo run --release
+MT2MX_PACKAGE_PATH=../mt2mx-package-swift-cbpr cargo run --release
 ```
 
 ---
@@ -214,7 +214,7 @@ query {
 
 ## 📦 Transformation Packages
 
-Reframe uses external packages to define transformation logic. This separation allows:
+mt2mx uses external packages to define transformation logic. This separation allows:
 
 - **Flexibility**: Switch between different standard implementations
 - **Version Control**: Manage transformation rules independently
@@ -225,14 +225,14 @@ Reframe uses external packages to define transformation logic. This separation a
 
 | Package | Description | Link |
 |---------|-------------|------|
-| **SWIFT CBPR+ MT ↔ ISO 20022** | SR2025 compliant bidirectional transformations | [GitHub](https://github.com/GoPlasmatic/reframe-package-swift-cbpr) |
+| **SWIFT CBPR+ MT ↔ ISO 20022** | SR2025 compliant bidirectional transformations | [GitHub](https://github.com/yistabraq/mt2mx-package-swift-cbpr) |
 | _Your custom package_ | Create your own transformation package | [Package Guide](docs/architecture.md#package-structure) |
 
 ### Package Structure
 
 ```
-reframe-package-swift-cbpr/
-├── reframe-package.json       # Package metadata and configuration
+mt2mx-package-swift-cbpr/
+├── mt2mx-package.json       # Package metadata and configuration
 ├── transform/                 # Transformation workflows
 │   ├── index.json
 │   └── [workflow files]
@@ -250,10 +250,10 @@ reframe-package-swift-cbpr/
 
 ## ⚙️ Configuration
 
-Reframe uses a three-tier configuration system:
+mt2mx uses a three-tier configuration system:
 
 1. **Environment Variables** (highest priority)
-2. **reframe.config.json** (optional configuration file)
+2. **mt2mx.config.json** (optional configuration file)
 3. **Built-in Defaults** (fallback values)
 
 ### Example Configuration
@@ -262,7 +262,7 @@ Reframe uses a three-tier configuration system:
 {
   "packages": [
     {
-      "path": "../reframe-package-swift-cbpr",
+      "path": "../mt2mx-package-swift-cbpr",
       "enabled": true
     }
   ],
@@ -279,14 +279,14 @@ Reframe uses a three-tier configuration system:
   },
   "api_docs": {
     "enabled": true,
-    "title": "Reframe API"
+    "title": "mt2mx API"
   }
 }
 ```
 
 ### Key Environment Variables
 
-- `REFRAME_PACKAGE_PATH` - Path to transformation package
+- `MT2MX_PACKAGE_PATH` - Path to transformation package
 - `TOKIO_WORKER_THREADS` - Number of async runtime workers (default: CPU count)
 - `RUST_LOG` - Logging level (debug, info, warn, error)
 - `API_SERVER_URL` - Server URL for OpenAPI docs
@@ -295,9 +295,9 @@ See [Configuration Guide](docs/configuration.md) for full details.
 
 ---
 
-## 🏆 Why Choose Reframe?
+## 🏆 Why Choose mt2mx?
 
-| Feature | Reframe v3.1 | Traditional Solutions |
+| Feature | mt2mx v3.1 | Traditional Solutions |
 |---------|--------------|----------------------|
 | **Architecture** | ✅ Package-based, engine + packages | ❌ Monolithic, vendor-locked |
 | **Standards** | ✅ Universal - any standard via packages | ❌ Limited to specific standards |
@@ -376,16 +376,16 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
 
 ## 📞 Community & Support
 
-- **💬 [Discussions](https://github.com/GoPlasmatic/Reframe/discussions)** - Ask questions and share ideas
-- **🐛 [Issues](https://github.com/GoPlasmatic/Reframe/issues)** - Report bugs or request features
-- **📧 Email** - enquires@goplasmatic.io
-- **🌐 Website** - [goplasmatic.io](https://goplasmatic.io)
+- **💬 [Discussions](https://github.com/yistabraq/mt2mx/discussions)** - Ask questions and share ideas
+- **🐛 [Issues](https://github.com/yistabraq/mt2mx/issues)** - Report bugs or request features
+- **📧 Email** - enquires@yistabraq.io
+- **🌐 Website** - [yistabraq.io](https://yistabraq.io)
 
 ---
 
 ## 📄 License
 
-Reframe is licensed under the **Apache License 2.0**. You are free to use, modify, and distribute it. See [LICENSE](LICENSE) for details.
+mt2mx is licensed under the **Apache License 2.0**. You are free to use, modify, and distribute it. See [LICENSE](LICENSE) for details.
 
 ---
 
@@ -394,8 +394,8 @@ Reframe is licensed under the **Apache License 2.0**. You are free to use, modif
   <p>Making message transformation transparent, fast, and reliable.</p>
   <br>
   <p>
-    <a href="https://github.com/GoPlasmatic/Reframe">⭐ Star us on GitHub</a> •
-    <a href="https://github.com/GoPlasmatic/reframe-package-swift-cbpr">📦 SWIFT Package</a> •
+    <a href="https://github.com/yistabraq/mt2mx">⭐ Star us on GitHub</a> •
+    <a href="https://github.com/yistabraq/mt2mx-package-swift-cbpr">📦 SWIFT Package</a> •
     <a href="docs/">📚 Documentation</a>
   </p>
 </div>

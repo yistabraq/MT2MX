@@ -2,7 +2,7 @@
 
 ## Overview
 
-The Reframe GraphQL API has been redesigned with a unified query approach, consolidating 5 separate queries into a single, powerful `messages` query. This migration guide explains the changes and how to update your existing queries.
+The mt2mx GraphQL API has been redesigned with a unified query approach, consolidating 5 separate queries into a single, powerful `messages` query. This migration guide explains the changes and how to update your existing queries.
 
 ## Key Changes
 

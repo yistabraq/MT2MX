@@ -19,9 +19,9 @@ use crate::detection;
 // Re-use package config types from package_manager
 use crate::package_manager::PackageConfig;
 
-/// Load package configuration from reframe-package.json
+/// Load package configuration from mt2mx-package.json
 fn load_package_config(package_path: &str) -> Result<PackageConfig, Box<dyn std::error::Error>> {
-    let config_path = format!("{}/reframe-package.json", package_path);
+    let config_path = format!("{}/mt2mx-package.json", package_path);
     debug!("Loading package configuration from: {}", config_path);
 
     let config_content = fs::read_to_string(&config_path)?;

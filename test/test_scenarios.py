@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Test script for MT and MX message scenarios using the Reframe transformation service.
+Test script for MT and MX message scenarios using the mt2mx transformation service.
 
 Test Flow for Each Scenario:
 1. Generate sample message using the Sample Generation API with message type and scenario
@@ -78,8 +78,8 @@ class TestResult:
 
 # ==================== API Client ====================
 
-class ReframeAPIClient:
-    """Client for interacting with Reframe API"""
+class mt2mxAPIClient:
+    """Client for interacting with mt2mx API"""
     
     def __init__(self, endpoints: APIEndpoints, debug: bool = False):
         self.endpoints = endpoints
@@ -208,7 +208,7 @@ class ScenarioManager:
 
     def __init__(self, config_path: Path = None):
         if config_path is None:
-            config_path = Path("reframe.config.json")
+            config_path = Path("mt2mx.config.json")
 
         self.packages = []
         self.index_paths = []
@@ -230,7 +230,7 @@ class ScenarioManager:
 
         # If no packages loaded, try default paths
         if not self.index_paths:
-            for default_path in ["../reframe-package-swift-cbpr/scenarios/index.json",
+            for default_path in ["../mt2mx-package-swift-cbpr/scenarios/index.json",
                                 "scenarios/index.json"]:
                 p = Path(default_path)
                 if p.exists():
@@ -312,7 +312,7 @@ class ScenarioManager:
 class ScenarioTester:
     """Main test orchestrator"""
     
-    def __init__(self, api_client: ReframeAPIClient, scenario_manager: ScenarioManager):
+    def __init__(self, api_client: mt2mxAPIClient, scenario_manager: ScenarioManager):
         self.api = api_client
         self.scenarios = scenario_manager
         self.statistics = defaultdict(int)
@@ -545,7 +545,7 @@ def main():
     
     # Initialize components
     endpoints = APIEndpoints(base_url=args.base_url)
-    api_client = ReframeAPIClient(endpoints, debug=args.debug)
+    api_client = mt2mxAPIClient(endpoints, debug=args.debug)
     scenario_manager = ScenarioManager()
     tester = ScenarioTester(api_client, scenario_manager)
     

@@ -1,0 +1,17 @@
+info:
+  name: 09 Altered signature (401)
+  type: http
+  seq: 9
+http:
+  method: POST
+  url: "{{baseUrl}}/api/transform"
+  headers:
+    - name: Authorization
+      value: "Bearer {{jwtAlteredSignature}}"
+  body:
+    type: json
+    data: '{"message":"invalid","validation":false}'
+  auth: inherit
+settings:
+  encodeUrl: true
+  timeout: 0

@@ -1,0 +1,17 @@
+info:
+  name: 07 Wrong issuer (401)
+  type: http
+  seq: 7
+http:
+  method: POST
+  url: "{{baseUrl}}/api/transform"
+  headers:
+    - name: Authorization
+      value: "Bearer {{jwtWrongIssuer}}"
+  body:
+    type: json
+    data: '{"message":"invalid","validation":false}'
+  auth: inherit
+settings:
+  encodeUrl: true
+  timeout: 0

@@ -1,0 +1,17 @@
+info:
+  name: 12 Missing client_id claim (401)
+  type: http
+  seq: 12
+http:
+  method: POST
+  url: "{{baseUrl}}/api/transform"
+  headers:
+    - name: Authorization
+      value: "Bearer {{jwtMissingClient}}"
+  body:
+    type: json
+    data: '{"message":"invalid","validation":false}'
+  auth: inherit
+settings:
+  encodeUrl: true
+  timeout: 0

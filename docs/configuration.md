@@ -1,6 +1,6 @@
 # ⚙️ Configuration Guide
 
-Complete configuration reference for Reframe v3.1.1.
+Complete configuration reference for mt2mx v3.1.1.
 
 ## Table of Contents
 
@@ -13,15 +13,16 @@ Complete configuration reference for Reframe v3.1.1.
 - [Environment Variables](#environment-variables)
 - [Configuration Priority](#configuration-priority)
 - [Examples](#examples)
+- [Authentication Configuration](#authentication-configuration)
 
 ---
 
 ## Overview
 
-Reframe v3.1.1 uses a flexible configuration system that supports multiple sources with a clear priority hierarchy. Configuration can be provided through:
+mt2mx v3.1.1 uses a flexible configuration system that supports multiple sources with a clear priority hierarchy. Configuration can be provided through:
 
 1. **Environment Variables** (highest priority)
-2. **reframe.config.json** file
+2. **mt2mx.config.json** file
 3. **Built-in Defaults** (lowest priority)
 
 This approach provides flexibility for different deployment environments while maintaining sensible defaults for development.
@@ -30,11 +31,11 @@ This approach provides flexibility for different deployment environments while m
 
 ## Configuration Files
 
-### reframe.config.json
+### mt2mx.config.json
 
-The main configuration file located in the project root directory. This file is optional - if not present, Reframe will use built-in defaults.
+The main configuration file located in the project root directory. This file is optional - if not present, mt2mx will use built-in defaults.
 
-**Location**: `./reframe.config.json`
+**Location**: `./mt2mx.config.json`
 
 **Format**: JSON
 
@@ -43,7 +44,7 @@ The main configuration file located in the project root directory. This file is 
 {
   "packages": [
     {
-      "path": "../reframe-package-swift-cbpr",
+      "path": "../mt2mx-package-swift-cbpr",
       "enabled": true
     }
   ],
@@ -52,7 +53,7 @@ The main configuration file located in the project root directory. This file is 
     "port": 3000,
     "runtime": {
       "tokio_worker_threads": "auto",
-      "thread_name_prefix": "reframe-worker"
+      "thread_name_prefix": "mt2mx-worker"
     }
   },
   "logging": {
@@ -61,19 +62,19 @@ The main configuration file located in the project root directory. This file is 
   },
   "api_docs": {
     "enabled": true,
-    "title": "Reframe API"
+    "title": "mt2mx API"
   },
   "defaults": {
-    "package_path": "../reframe-package-swift-cbpr"
+    "package_path": "../mt2mx-package-swift-cbpr"
   }
 }
 ```
 
-### reframe-package.json
+### mt2mx-package.json
 
 Package configuration file located in each workflow package directory. This defines the package metadata, workflows, and scenarios.
 
-**Location**: `<package-path>/reframe-package.json`
+**Location**: `<package-path>/mt2mx-package.json`
 
 **Format**: JSON
 
@@ -132,7 +133,7 @@ Controls HTTP server behavior and runtime characteristics.
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | `tokio_worker_threads` | string | `"auto"` | Number of Tokio worker threads ("auto" or specific number) |
-| `thread_name_prefix` | string | `"reframe-worker"` | Prefix for worker thread names |
+| `thread_name_prefix` | string | `"mt2mx-worker"` | Prefix for worker thread names |
 
 **Example**:
 ```json
@@ -142,7 +143,7 @@ Controls HTTP server behavior and runtime characteristics.
     "port": 8080,
     "runtime": {
       "tokio_worker_threads": "8",
-      "thread_name_prefix": "reframe-prod"
+      "thread_name_prefix": "mt2mx-prod"
     }
   }
 }
@@ -178,7 +179,7 @@ Controls application logging behavior including format, level, and output destin
 |-------|------|---------|-------------|
 | `enabled` | boolean | `false` | Enable file logging |
 | `directory` | string | `"./logs"` | Directory for log files |
-| `file_prefix` | string | `"reframe"` | Prefix for log file names |
+| `file_prefix` | string | `"mt2mx"` | Prefix for log file names |
 | `rotation` | string | `"daily"` | Rotation strategy: "daily", "hourly", "never" |
 
 **Example - Development**:
@@ -202,8 +203,8 @@ Controls application logging behavior including format, level, and output destin
     "show_target": false,
     "file_output": {
       "enabled": true,
-      "directory": "/var/log/reframe",
-      "file_prefix": "reframe-prod",
+      "directory": "/var/log/mt2mx",
+      "file_prefix": "mt2mx-prod",
       "rotation": "daily"
     }
   }
@@ -228,7 +229,7 @@ Controls OpenAPI/Swagger documentation generation and display.
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | `enabled` | boolean | `true` | Enable API documentation endpoints |
-| `title` | string | `"Reframe API"` | API title in documentation |
+| `title` | string | `"mt2mx API"` | API title in documentation |
 | `version` | string | `"3.1.1"` | API version (from Cargo.toml) |
 | `description` | string | See below | API description |
 | `contact` | object | See below | Contact information |
@@ -246,7 +247,7 @@ Controls OpenAPI/Swagger documentation generation and display.
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | `name` | string | `"Plasmatic Team"` | Contact name |
-| `email` | string | `"enquires@goplasmatic.io"` | Contact email |
+| `email` | string | `"enquires@yistabraq.io"` | Contact email |
 
 ### api_docs.license
 
@@ -296,7 +297,7 @@ Array of package references to load at startup.
 **Package Reference Structure**:
 ```json
 {
-  "path": "../reframe-package-swift-cbpr",
+  "path": "../mt2mx-package-swift-cbpr",
   "enabled": true
 }
 ```
@@ -317,7 +318,7 @@ Default package settings.
 
 **Default Package Path**:
 ```
-"../reframe-package-swift-cbpr"
+"../mt2mx-package-swift-cbpr"
 ```
 
 **Example - Multiple Packages**:
@@ -325,15 +326,15 @@ Default package settings.
 {
   "packages": [
     {
-      "path": "../reframe-package-swift-cbpr",
+      "path": "../mt2mx-package-swift-cbpr",
       "enabled": true
     },
     {
-      "path": "/opt/reframe/packages/custom-transformations",
+      "path": "/opt/mt2mx/packages/custom-transformations",
       "enabled": true
     },
     {
-      "path": "../reframe-package-experimental",
+      "path": "../mt2mx-package-experimental",
       "enabled": false
     }
   ],
@@ -359,7 +360,7 @@ Environment variables override configuration file values, providing flexibility 
 
 | Variable | Type | Default | Description |
 |----------|------|---------|-------------|
-| `REFRAME_PACKAGE_PATH` | string | `"../reframe-package-swift-cbpr"` | Path to default workflow package |
+| `MT2MX_PACKAGE_PATH` | string | `"../mt2mx-package-swift-cbpr"` | Path to default workflow package |
 | `TOKIO_WORKER_THREADS` | number | CPU count | Number of Tokio async runtime worker threads |
 | `API_SERVER_URL` | string | `"http://localhost:3000"` | Override OpenAPI server URL |
 | `RUST_LOG` | string | `"info"` | Logging level and filters |
@@ -380,13 +381,13 @@ export RUST_LOG=trace  # Very verbose
 **Module-Specific Levels**:
 ```bash
 # Different levels for different modules
-export RUST_LOG=info,reframe=debug
+export RUST_LOG=info,mt2mx=debug
 
 # Very verbose dataflow-rs, info for everything else
 export RUST_LOG=info,dataflow_rs=trace
 
 # Multiple module configurations
-export RUST_LOG=warn,reframe::handlers=debug,dataflow_rs=trace
+export RUST_LOG=warn,mt2mx::handlers=debug,dataflow_rs=trace
 ```
 
 **Production Examples**:
@@ -398,14 +399,14 @@ export RUST_LOG=error
 export RUST_LOG=info
 
 # Debugging specific issues
-export RUST_LOG=info,reframe::handlers=debug
+export RUST_LOG=info,mt2mx::handlers=debug
 ```
 
 ### Usage Examples
 
 **Development Environment**:
 ```bash
-export REFRAME_PACKAGE_PATH=../reframe-package-swift-cbpr
+export MT2MX_PACKAGE_PATH=../mt2mx-package-swift-cbpr
 export RUST_LOG=debug
 export TOKIO_WORKER_THREADS=auto
 cargo run
@@ -413,23 +414,23 @@ cargo run
 
 **Production Environment**:
 ```bash
-export REFRAME_PACKAGE_PATH=/opt/reframe/packages/swift-cbpr
+export MT2MX_PACKAGE_PATH=/opt/mt2mx/packages/swift-cbpr
 export API_SERVER_URL=https://api.production.com
 export RUST_LOG=info
 export TOKIO_WORKER_THREADS=16
-./target/release/reframe
+./target/release/mt2mx
 ```
 
 **Docker Environment**:
 ```bash
 docker run -d \
-  -e REFRAME_PACKAGE_PATH=/packages/swift-cbpr \
+  -e MT2MX_PACKAGE_PATH=/packages/swift-cbpr \
   -e RUST_LOG=info \
   -e TOKIO_WORKER_THREADS=8 \
   -e API_SERVER_URL=https://api.example.com \
   -v ./packages:/packages \
   -p 3000:3000 \
-  reframe:latest
+  mt2mx:latest
 ```
 
 ---
@@ -440,11 +441,11 @@ Configuration values are resolved using this priority order (highest to lowest):
 
 1. **Environment Variables** (highest priority)
    - `API_SERVER_URL`
-   - `REFRAME_PACKAGE_PATH`
+   - `MT2MX_PACKAGE_PATH`
    - `TOKIO_WORKER_THREADS`
    - `RUST_LOG`
 
-2. **reframe.config.json**
+2. **mt2mx.config.json**
    - All configuration sections
    - Loaded from project root
    - Optional file
@@ -457,7 +458,7 @@ Configuration values are resolved using this priority order (highest to lowest):
 
 Given this configuration:
 
-**reframe.config.json**:
+**mt2mx.config.json**:
 ```json
 {
   "server": {
@@ -485,12 +486,12 @@ export RUST_LOG=debug
 
 ### Development Setup
 
-**reframe.config.json**:
+**mt2mx.config.json**:
 ```json
 {
   "packages": [
     {
-      "path": "../reframe-package-swift-cbpr",
+      "path": "../mt2mx-package-swift-cbpr",
       "enabled": true
     }
   ],
@@ -521,12 +522,12 @@ cargo run
 
 ### Production Setup
 
-**reframe.config.json**:
+**mt2mx.config.json**:
 ```json
 {
   "packages": [
     {
-      "path": "/opt/reframe/packages/swift-cbpr-v2.0",
+      "path": "/opt/mt2mx/packages/swift-cbpr-v2.0",
       "enabled": true
     }
   ],
@@ -542,8 +543,8 @@ cargo run
     "level": "info",
     "file_output": {
       "enabled": true,
-      "directory": "/var/log/reframe",
-      "file_prefix": "reframe-prod",
+      "directory": "/var/log/mt2mx",
+      "file_prefix": "mt2mx-prod",
       "rotation": "daily"
     }
   },
@@ -563,12 +564,12 @@ export API_SERVER_URL=https://api.production.com
 
 **Run Command**:
 ```bash
-./target/release/reframe
+./target/release/mt2mx
 ```
 
 ### Docker Deployment
 
-**reframe.config.json**:
+**mt2mx.config.json**:
 ```json
 {
   "packages": [
@@ -596,14 +597,14 @@ export API_SERVER_URL=https://api.production.com
 version: '3.8'
 
 services:
-  reframe:
-    image: reframe:3.1.1
+  mt2mx:
+    image: mt2mx:3.1.1
     ports:
       - "3000:3000"
     volumes:
       - ./packages:/packages:ro
       - ./config:/app/config:ro
-      - ./logs:/var/log/reframe
+      - ./logs:/var/log/mt2mx
     environment:
       - RUST_LOG=info
       - API_SERVER_URL=https://api.example.com
@@ -613,7 +614,7 @@ services:
 
 ### Minimal Configuration
 
-If no `reframe.config.json` is provided, Reframe uses these defaults:
+If no `mt2mx.config.json` is provided, mt2mx uses these defaults:
 
 ```json
 {
@@ -623,7 +624,7 @@ If no `reframe.config.json` is provided, Reframe uses these defaults:
     "port": 3000,
     "runtime": {
       "tokio_worker_threads": "auto",
-      "thread_name_prefix": "reframe-worker"
+      "thread_name_prefix": "mt2mx-worker"
     }
   },
   "logging": {
@@ -639,20 +640,20 @@ If no `reframe.config.json` is provided, Reframe uses these defaults:
   },
   "api_docs": {
     "enabled": true,
-    "title": "Reframe API",
+    "title": "mt2mx API",
     "version": "3.1.1",
     "description": "Enterprise-grade bidirectional SWIFT MT ↔ ISO 20022 transformation service",
     "server_url": "http://localhost:3000"
   },
   "defaults": {
     "package_id": null,
-    "package_path": "../reframe-package-swift-cbpr"
+    "package_path": "../mt2mx-package-swift-cbpr"
   }
 }
 ```
 
-With these defaults, Reframe will:
-- Look for packages at `../reframe-package-swift-cbpr` (or use `REFRAME_PACKAGE_PATH`)
+With these defaults, mt2mx will:
+- Look for packages at `../mt2mx-package-swift-cbpr` (or use `MT2MX_PACKAGE_PATH`)
 - Listen on `0.0.0.0:3000`
 - Use all available CPU cores for Tokio runtime
 - Log at INFO level with compact format
@@ -664,7 +665,7 @@ With these defaults, Reframe will:
 
 ### Configuration Validation
 
-Reframe validates configuration at startup and reports errors clearly:
+mt2mx validates configuration at startup and reports errors clearly:
 
 **Invalid Port**:
 ```
@@ -673,13 +674,13 @@ Error: Invalid server port: 0 (must be 1-65535)
 
 **Missing Package**:
 ```
-Error: Package not found: /opt/reframe/packages/nonexistent
+Error: Package not found: /opt/mt2mx/packages/nonexistent
 ```
 
 **Invalid Package Configuration**:
 ```
-Error: Failed to load package from ../reframe-package-swift-cbpr:
-  Package configuration not found: ../reframe-package-swift-cbpr/reframe-package.json
+Error: Failed to load package from ../mt2mx-package-swift-cbpr:
+  Package configuration not found: ../mt2mx-package-swift-cbpr/mt2mx-package.json
 ```
 
 ### Hot Reload
@@ -709,3 +710,55 @@ To apply server/logging changes, restart the service.
 - [Architecture Guide](architecture.md) - Understanding the technical architecture
 - [Installation Guide](installation.md) - Setup and deployment instructions
 - [Message Formats](message-formats.md) - Supported message types
+
+---
+
+## Authentication Configuration
+
+mt2mx supports `none`, `api_key`, and `jwt` authentication modes. Only one mode may be active.
+
+### JWT mode
+
+```json
+"auth": {
+  "mode": "jwt",
+  "jwt": {
+    "issuer": "https://idp.example/realms/bank",
+    "audience": "mt2mx",
+    "jwks_url": "https://idp.example/realms/bank/protocol/openid-connect/certs",
+    "jwks_file": null,
+    "algorithms": ["RS256"],
+    "leeway_seconds": 30,
+    "jwks_cache_seconds": 300,
+    "client_id_claim": "azp",
+    "roles_claim": "realm_access.roles",
+    "role_mapping": {
+      "mt2mx-convert": "convert",
+      "mt2mx-audit": "audit_read",
+      "mt2mx-admin": "admin"
+    }
+  }
+}
+```
+
+Exactly one of `jwks_url` or `jwks_file` is required. `jwks_file` enables an offline/JWK rotation workflow with no identity-provider network dependency. Startup rejects missing issuer, missing audience, no algorithms, or multiple/missing key sources.
+
+The service accepts only asymmetric algorithms listed explicitly in `algorithms` (for example `RS256`, `RS384`, `PS256`, or `ES256`). JWT validation covers signature, `kid`, issuer, audience, expiration, not-before time, and `exp` presence.
+
+JWT overrides:
+
+| Variable | Description |
+|---|---|
+| `AUTH_MODE` | `none`, `api_key`, or `jwt` |
+| `AUTH_JWT_ISSUER` | Expected issuer |
+| `AUTH_JWT_AUDIENCE` | Required audience |
+| `AUTH_JWT_JWKS_URL` | Remote JWKS URL |
+| `AUTH_JWT_JWKS_FILE` | Local JWKS file |
+| `AUTH_JWT_ALGORITHMS` | JSON array, for example `["RS256"]` |
+| `AUTH_JWT_LEEWAY_SECONDS` | Clock-skew tolerance |
+| `AUTH_JWT_CACHE_SECONDS` | JWKS cache lifetime |
+| `AUTH_JWT_CLIENT_ID_CLAIM` | Claim containing the client ID |
+| `AUTH_JWT_ROLES_CLAIM` | Dotted claim path containing role(s) |
+| `AUTH_JWT_ROLE_MAPPING` | JSON object mapping provider roles to MT2MX roles |
+
+Public endpoints such as `/health` do not require a bearer token. Protected endpoints return a generic 401 response for authentication failures and 403 for valid identities with insufficient roles.

@@ -1,0 +1,18 @@
+info:
+  name: 05 Valid convert JWT on GraphQL (403)
+  type: http
+  seq: 5
+http:
+  method: POST
+  url: "{{baseUrl}}/graphql"
+  headers:
+    - name: Authorization
+      value: "Bearer {{jwtConvert}}"
+  body:
+    type: graphql
+    data: |-
+      query { messages(limit: 10) { __typename } }
+  auth: inherit
+settings:
+  encodeUrl: true
+  timeout: 0

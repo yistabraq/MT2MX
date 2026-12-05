@@ -7,7 +7,7 @@ import sys
 
 def generate_sample(message_type, scenario=None, host="http://localhost:3000", debug=False, validation=False):
     """
-    Generate a sample message using the Reframe API
+    Generate a sample message using the mt2mx API
     
     Args:
         message_type: The message type to generate (e.g., MT103, pacs.008)

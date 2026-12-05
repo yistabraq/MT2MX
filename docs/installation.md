@@ -1,6 +1,6 @@
 # 🔧 Installation Guide
 
-Get Reframe v3.1.1 up and running quickly with these comprehensive installation instructions.
+Get mt2mx v3.1.1 up and running quickly with these comprehensive installation instructions.
 
 ## Table of Contents
 
@@ -15,23 +15,23 @@ Get Reframe v3.1.1 up and running quickly with these comprehensive installation 
 
 ## Quick Start
 
-Ready to dive in? Here's the quickest way to get Reframe working:
+Ready to dive in? Here's the quickest way to get mt2mx working:
 
 ### 🐳 Docker (Recommended)
 
 Docker provides the easiest and fastest setup:
 
 ```bash
-# Pull and run the latest Reframe image
-docker run -p 3000:3000 plasmatic/reframe:latest
+# Pull and run the latest mt2mx image
+docker run -p 3000:3000 plasmatic/mt2mx:latest
 
-# Open Reframe in your browser
+# Open mt2mx in your browser
 open http://localhost:3000/swagger-ui
 ```
 
 ### 🔍 Verify Installation
 
-To ensure Reframe is working correctly, run these commands:
+To ensure mt2mx is working correctly, run these commands:
 
 ```bash
 # Check health status
@@ -63,15 +63,15 @@ Before installing, ensure your system meets these requirements:
 For most users, this is the recommended installation method:
 
 ```bash
-# Create a dedicated directory for Reframe
-mkdir ~/reframe && cd ~/reframe
+# Create a dedicated directory for mt2mx
+mkdir ~/mt2mx && cd ~/mt2mx
 
-# Download and run the latest Reframe container
+# Download and run the latest mt2mx container
 docker run -d \
-  --name reframe \
+  --name mt2mx \
   -p 3000:3000 \
   --restart unless-stopped \
-  plasmatic/reframe:latest
+  plasmatic/mt2mx:latest
 ```
 
 ### Development Installation
@@ -79,15 +79,15 @@ docker run -d \
 If you're developing custom workflows or using external packages, use this setup:
 
 ```bash
-# Run Reframe with your local package and configuration
+# Run mt2mx with your local package and configuration
 docker run -d \
-  --name reframe-dev \
+  --name mt2mx-dev \
   -p 3000:3000 \
-  -v $(pwd)/reframe-package-swift-cbpr:/packages/swift-cbpr:ro \
-  -v $(pwd)/reframe.config.json:/app/reframe.config.json:ro \
-  -v $(pwd)/logs:/var/log/reframe \
-  -e REFRAME_PACKAGE_PATH=/packages/swift-cbpr \
-  plasmatic/reframe:latest
+  -v $(pwd)/mt2mx-package-swift-cbpr:/packages/swift-cbpr:ro \
+  -v $(pwd)/mt2mx.config.json:/app/mt2mx.config.json:ro \
+  -v $(pwd)/logs:/var/log/mt2mx \
+  -e MT2MX_PACKAGE_PATH=/packages/swift-cbpr \
+  plasmatic/mt2mx:latest
 ```
 
 ### Docker Compose
@@ -98,20 +98,20 @@ For easier management of your Docker containers, use Docker Compose. First, crea
 version: '3.8'
 
 services:
-  reframe:
-    image: plasmatic/reframe:latest
-    container_name: reframe
+  mt2mx:
+    image: plasmatic/mt2mx:latest
+    container_name: mt2mx
     ports:
       - "3000:3000"
     volumes:
       # Mount workflow package
-      - ./reframe-package-swift-cbpr:/packages/swift-cbpr:ro
+      - ./mt2mx-package-swift-cbpr:/packages/swift-cbpr:ro
       # Mount configuration file
-      - ./reframe.config.json:/app/reframe.config.json:ro
+      - ./mt2mx.config.json:/app/mt2mx.config.json:ro
       # Mount logs directory
-      - ./logs:/var/log/reframe
+      - ./logs:/var/log/mt2mx
     environment:
-      - REFRAME_PACKAGE_PATH=/packages/swift-cbpr
+      - MT2MX_PACKAGE_PATH=/packages/swift-cbpr
       - RUST_LOG=info
       - TOKIO_WORKER_THREADS=auto
     restart: unless-stopped
@@ -123,14 +123,14 @@ services:
       start_period: 40s
 ```
 
-Then, use these commands to manage your Reframe services:
+Then, use these commands to manage your mt2mx services:
 
 ```bash
 # Start all services defined in docker-compose.yml
 docker-compose up -d
 
-# View real-time logs for the Reframe service
-docker-compose logs -f reframe
+# View real-time logs for the mt2mx service
+docker-compose logs -f mt2mx
 
 # Stop and remove all services
 docker-compose down
@@ -145,16 +145,16 @@ curl -X POST http://localhost:3000/admin/reload-workflows
 
 ### Prerequisites
 
-For those who want to build Reframe from source, ensure you have the following installed:
+For those who want to build mt2mx from source, ensure you have the following installed:
 
 - **Rust**: 1.75 or later
 - **Cargo**: Latest version
 - **Git**: For cloning the repository
-- **Workflow Package**: reframe-package-swift-cbpr (separate repository)
+- **Workflow Package**: mt2mx-package-swift-cbpr (separate repository)
 
 ### Installation Steps
 
-Follow these steps to install Reframe from source:
+Follow these steps to install mt2mx from source:
 
 1. **Install Rust**:
    ```bash
@@ -164,16 +164,16 @@ Follow these steps to install Reframe from source:
 
 2. **Clone Repository**:
    ```bash
-   git clone https://github.com/GoPlasmatic/Reframe.git
-   cd Reframe
+   git clone https://github.com/yistabraq/mt2mx.git
+   cd mt2mx
    ```
 
 3. **Clone Workflow Package**:
    ```bash
    # Clone the workflow package to parent directory
    cd ..
-   git clone https://github.com/GoPlasmatic/reframe-package-swift-cbpr.git
-   cd Reframe
+   git clone https://github.com/yistabraq/mt2mx-package-swift-cbpr.git
+   cd mt2mx
    ```
 
 4. **Build Application**:
@@ -187,13 +187,13 @@ Follow these steps to install Reframe from source:
    ```
 
 5. **Run Application**:
-   Start Reframe in your preferred mode:
+   Start mt2mx in your preferred mode:
    ```bash
    # Debug mode with info logging
    RUST_LOG=info cargo run
 
    # Release mode
-   ./target/release/reframe
+   ./target/release/mt2mx
 
    # With custom configuration
    RUST_LOG=debug cargo run
@@ -205,13 +205,13 @@ After installation, your directory structure should look like:
 
 ```
 parent-directory/
-├── Reframe/                       # Main application
+├── mt2mx/                       # Main application
 │   ├── src/                       # Source code
 │   ├── Cargo.toml                 # Rust dependencies
-│   ├── reframe.config.json        # Optional: Runtime configuration
+│   ├── mt2mx.config.json        # Optional: Runtime configuration
 │   └── docs/                      # Documentation
-└── reframe-package-swift-cbpr/    # Workflow package (external)
-    ├── reframe-package.json       # Package configuration
+└── mt2mx-package-swift-cbpr/    # Workflow package (external)
+    ├── mt2mx-package.json       # Package configuration
     ├── transform/                 # Transformation workflows
     ├── generate/                  # Generation workflows
     ├── validate/                  # Validation workflows
@@ -222,17 +222,17 @@ parent-directory/
 
 ## Configuration
 
-### Creating reframe.config.json
+### Creating mt2mx.config.json
 
-Create an optional configuration file in the Reframe root directory:
+Create an optional configuration file in the mt2mx root directory:
 
 ```bash
-cd Reframe
-cat > reframe.config.json << 'EOF'
+cd mt2mx
+cat > mt2mx.config.json << 'EOF'
 {
   "packages": [
     {
-      "path": "../reframe-package-swift-cbpr",
+      "path": "../mt2mx-package-swift-cbpr",
       "enabled": true
     }
   ],
@@ -241,7 +241,7 @@ cat > reframe.config.json << 'EOF'
     "port": 3000,
     "runtime": {
       "tokio_worker_threads": "auto",
-      "thread_name_prefix": "reframe-worker"
+      "thread_name_prefix": "mt2mx-worker"
     }
   },
   "logging": {
@@ -254,17 +254,17 @@ cat > reframe.config.json << 'EOF'
   },
   "api_docs": {
     "enabled": true,
-    "title": "Reframe API",
+    "title": "mt2mx API",
     "server_url": "http://localhost:3000"
   },
   "defaults": {
-    "package_path": "../reframe-package-swift-cbpr"
+    "package_path": "../mt2mx-package-swift-cbpr"
   }
 }
 EOF
 ```
 
-**Note**: If no `reframe.config.json` is present, Reframe uses built-in defaults and looks for the package at `../reframe-package-swift-cbpr`.
+**Note**: If no `mt2mx.config.json` is present, mt2mx uses built-in defaults and looks for the package at `../mt2mx-package-swift-cbpr`.
 
 ### Environment Variables
 
@@ -272,7 +272,7 @@ Configure these environment variables for your setup:
 
 ```bash
 # Path to workflow package (overrides config file)
-export REFRAME_PACKAGE_PATH=../reframe-package-swift-cbpr
+export MT2MX_PACKAGE_PATH=../mt2mx-package-swift-cbpr
 
 # Logging level (error, warn, info, debug, trace)
 export RUST_LOG=info
@@ -286,7 +286,7 @@ export API_SERVER_URL=http://localhost:3000
 
 ### Logging Configuration
 
-Reframe offers flexible logging configurations:
+mt2mx offers flexible logging configurations:
 
 ```bash
 # Available log levels
@@ -297,7 +297,7 @@ export RUST_LOG=debug    # Detailed debugging
 export RUST_LOG=trace    # Extremely verbose
 
 # Module-specific logging
-export RUST_LOG=info,reframe::handlers=debug,dataflow_rs=trace
+export RUST_LOG=info,mt2mx::handlers=debug,dataflow_rs=trace
 ```
 
 ---
@@ -319,12 +319,12 @@ For optimal performance in a production environment, ensure your system meets th
 
 Create a production-ready configuration:
 
-**reframe.config.json**:
+**mt2mx.config.json**:
 ```json
 {
   "packages": [
     {
-      "path": "/opt/reframe/packages/swift-cbpr-v2.0",
+      "path": "/opt/mt2mx/packages/swift-cbpr-v2.0",
       "enabled": true
     }
   ],
@@ -341,8 +341,8 @@ Create a production-ready configuration:
     "show_target": false,
     "file_output": {
       "enabled": true,
-      "directory": "/var/log/reframe",
-      "file_prefix": "reframe-prod",
+      "directory": "/var/log/mt2mx",
+      "file_prefix": "mt2mx-prod",
       "rotation": "daily"
     }
   },
@@ -359,19 +359,19 @@ Create a production-ready configuration:
 Create a systemd service for automatic startup:
 
 ```bash
-sudo tee /etc/systemd/system/reframe.service << 'EOF'
+sudo tee /etc/systemd/system/mt2mx.service << 'EOF'
 [Unit]
-Description=Reframe SWIFT MT ↔ ISO 20022 Transformation Service
+Description=mt2mx SWIFT MT ↔ ISO 20022 Transformation Service
 After=network.target
 
 [Service]
 Type=simple
-User=reframe
-Group=reframe
-WorkingDirectory=/opt/reframe
+User=mt2mx
+Group=mt2mx
+WorkingDirectory=/opt/mt2mx
 Environment="RUST_LOG=info"
-Environment="REFRAME_PACKAGE_PATH=/opt/reframe/packages/swift-cbpr"
-ExecStart=/opt/reframe/reframe
+Environment="MT2MX_PACKAGE_PATH=/opt/mt2mx/packages/swift-cbpr"
+ExecStart=/opt/mt2mx/mt2mx
 Restart=always
 RestartSec=10
 
@@ -381,11 +381,11 @@ EOF
 
 # Enable and start service
 sudo systemctl daemon-reload
-sudo systemctl enable reframe
-sudo systemctl start reframe
+sudo systemctl enable mt2mx
+sudo systemctl start mt2mx
 
 # Check status
-sudo systemctl status reframe
+sudo systemctl status mt2mx
 ```
 
 ### Kubernetes Deployment
@@ -397,21 +397,21 @@ Example Kubernetes deployment configuration:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: reframe
+  name: mt2mx
   namespace: financial-services
 spec:
   replicas: 3
   selector:
     matchLabels:
-      app: reframe
+      app: mt2mx
   template:
     metadata:
       labels:
-        app: reframe
+        app: mt2mx
     spec:
       containers:
-      - name: reframe
-        image: plasmatic/reframe:3.1.1
+      - name: mt2mx
+        image: plasmatic/mt2mx:3.1.1
         ports:
         - containerPort: 3000
           name: http
@@ -420,7 +420,7 @@ spec:
           value: "info"
         - name: TOKIO_WORKER_THREADS
           value: "8"
-        - name: REFRAME_PACKAGE_PATH
+        - name: MT2MX_PACKAGE_PATH
           value: "/packages/swift-cbpr"
         volumeMounts:
         - name: package-volume
@@ -451,19 +451,19 @@ spec:
       volumes:
       - name: package-volume
         configMap:
-          name: reframe-package
+          name: mt2mx-package
       - name: config-volume
         configMap:
-          name: reframe-config
+          name: mt2mx-config
 ---
 apiVersion: v1
 kind: Service
 metadata:
-  name: reframe
+  name: mt2mx
   namespace: financial-services
 spec:
   selector:
-    app: reframe
+    app: mt2mx
   ports:
   - protocol: TCP
     port: 80
@@ -479,17 +479,17 @@ Optimize for your workload:
 # High-throughput configuration
 export TOKIO_WORKER_THREADS=16
 export RUST_LOG=warn  # Reduce logging overhead
-./target/release/reframe
+./target/release/mt2mx
 
 # Low-latency configuration
 export TOKIO_WORKER_THREADS=8
 export RUST_LOG=info
-./target/release/reframe
+./target/release/mt2mx
 
 # Resource-constrained environment
 export TOKIO_WORKER_THREADS=2
 export RUST_LOG=error
-./target/release/reframe
+./target/release/mt2mx
 ```
 
 ---
@@ -502,18 +502,18 @@ export RUST_LOG=error
 
 **Error**:
 ```
-Error: Package configuration not found: ../reframe-package-swift-cbpr/reframe-package.json
+Error: Package configuration not found: ../mt2mx-package-swift-cbpr/mt2mx-package.json
 ```
 
 **Solution**:
 ```bash
 # Clone the workflow package
 cd ..
-git clone https://github.com/GoPlasmatic/reframe-package-swift-cbpr.git
-cd Reframe
+git clone https://github.com/yistabraq/mt2mx-package-swift-cbpr.git
+cd mt2mx
 
 # Or set custom path
-export REFRAME_PACKAGE_PATH=/path/to/package
+export MT2MX_PACKAGE_PATH=/path/to/package
 cargo run
 ```
 
@@ -534,7 +534,7 @@ export PORT=8080
 cargo run
 ```
 
-Or in `reframe.config.json`:
+Or in `mt2mx.config.json`:
 ```json
 {
   "server": {
@@ -559,7 +559,7 @@ export PORT=3000
 sudo -E cargo run
 
 # Option 3: Grant capabilities (recommended)
-sudo setcap 'cap_net_bind_service=+ep' ./target/release/reframe
+sudo setcap 'cap_net_bind_service=+ep' ./target/release/mt2mx
 ```
 
 #### 4. Workflow Reload Fails
@@ -572,7 +572,7 @@ Failed to reload workflows: Invalid workflow syntax
 **Solution**:
 ```bash
 # Check workflow JSON syntax
-cd ../reframe-package-swift-cbpr
+cd ../mt2mx-package-swift-cbpr
 find . -name "*.json" -exec jsonlint {} \;
 
 # View detailed error
@@ -585,13 +585,13 @@ RUST_LOG=debug cargo run
 
 ```bash
 # View all logs
-RUST_LOG=debug cargo run 2>&1 | tee reframe.log
+RUST_LOG=debug cargo run 2>&1 | tee mt2mx.log
 
 # View specific module
-RUST_LOG=reframe::handlers=trace cargo run
+RUST_LOG=mt2mx::handlers=trace cargo run
 
 # Production logs (if file output enabled)
-tail -f /var/log/reframe/reframe-prod.log
+tail -f /var/log/mt2mx/mt2mx-prod.log
 ```
 
 #### Health Check
@@ -645,14 +645,14 @@ curl -X POST http://localhost:3000/api/validate \
 
 ### Community Support
 
-- [GitHub Issues](https://github.com/GoPlasmatic/Reframe/issues)
-- [GitHub Discussions](https://github.com/GoPlasmatic/Reframe/discussions)
+- [GitHub Issues](https://github.com/yistabraq/mt2mx/issues)
+- [GitHub Discussions](https://github.com/yistabraq/mt2mx/discussions)
 
 ---
 
 ## Next Steps
 
-After installation, explore these resources to get the most out of Reframe:
+After installation, explore these resources to get the most out of mt2mx:
 
 1. **[Configuration Guide](configuration.md)** - Learn about all configuration options
 2. **[Architecture Guide](architecture.md)** - Understand the technical architecture
@@ -672,10 +672,10 @@ RUST_LOG=debug cargo run           # Run with debug logging
 
 # Production
 cargo build --release              # Build optimized binary
-./target/release/reframe           # Run release binary
+./target/release/mt2mx           # Run release binary
 
 # Docker
-docker run -p 3000:3000 plasmatic/reframe:latest
+docker run -p 3000:3000 plasmatic/mt2mx:latest
 docker-compose up -d
 
 # Administration
@@ -688,7 +688,7 @@ curl http://localhost:3000/api/packages
 
 | Variable | Purpose | Example |
 |----------|---------|---------|
-| `REFRAME_PACKAGE_PATH` | Workflow package path | `../reframe-package-swift-cbpr` |
+| `MT2MX_PACKAGE_PATH` | Workflow package path | `../mt2mx-package-swift-cbpr` |
 | `RUST_LOG` | Logging level | `info` |
 | `TOKIO_WORKER_THREADS` | Worker threads | `auto` or `8` |
 | `API_SERVER_URL` | API server URL | `https://api.example.com` |

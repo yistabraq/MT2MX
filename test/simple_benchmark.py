@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Simple benchmark to test Reframe performance with different configurations
+Simple benchmark to test mt2mx performance with different configurations
 """
 
 import asyncio
@@ -22,7 +22,7 @@ async def make_request(session, url, data):
 async def get_sample_message(session):
     """Get a sample MT103 message from the generator API"""
     import os
-    base_url = os.environ.get('REFRAME_URL', 'http://localhost:3000')
+    base_url = os.environ.get('mt2mx_URL', 'http://localhost:3000')
     try:
         async with session.post(f"{base_url}/generate/sample",
                                 json={"message_type": "MT103", "config": {"scenario": "standard"}}) as resp:
@@ -44,7 +44,7 @@ async def get_sample_message(session):
 async def run_test(num_requests=100, concurrent=8):
     """Run a simple performance test"""
     import os
-    base_url = os.environ.get('REFRAME_URL', 'http://localhost:3000')
+    base_url = os.environ.get('mt2mx_URL', 'http://localhost:3000')
     url = f"{base_url}/transform/mt-to-mx"
     
     async with aiohttp.ClientSession() as session:
@@ -121,12 +121,12 @@ async def run_test(num_requests=100, concurrent=8):
 
 async def main():
     """Test different concurrency levels"""
-    print("Simple Reframe Performance Test")
+    print("Simple mt2mx Performance Test")
     print("================================\n")
     
     # Check if server is running
     import os
-    base_url = os.environ.get('REFRAME_URL', 'http://localhost:3000')
+    base_url = os.environ.get('mt2mx_URL', 'http://localhost:3000')
     try:
         async with aiohttp.ClientSession() as session:
             async with session.get(f"{base_url}/health") as resp:
@@ -135,7 +135,7 @@ async def main():
                     return
                 health = await resp.json()
                 print(f"Server at {base_url} is running: {health['engines']}")
-                print(f"Environment: REFRAME_URL={base_url}\n")
+                print(f"Environment: mt2mx_URL={base_url}\n")
     except Exception as e:
         print(f"Cannot connect to server at {base_url}!")
         print(f"Error: {e}")

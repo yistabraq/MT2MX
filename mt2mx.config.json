@@ -1,0 +1,98 @@
+{
+  "version": "1.0",
+  "packages": [
+    {
+      "path": "/packages/swift-cbpr",
+      "enabled": true
+    }
+  ],
+  "server": {
+    "host": "0.0.0.0",
+    "port": 3000,
+    "runtime": {
+      "tokio_worker_threads": "auto",
+      "thread_name_prefix": "mt2mx-worker"
+    }
+  },
+  "logging": {
+    "format": "compact",
+    "level": "debug",
+    "show_target": false,
+    "show_thread": false,
+    "show_file_location": false,
+    "show_span_events": false,
+    "file_output": {
+      "enabled": true,
+      "directory": "./logs",
+      "file_prefix": "mt2mx",
+      "rotation": "daily"
+    }
+  },
+  "api_docs": {
+    "enabled": true,
+    "title": "mt2mx API",
+    "version": "3.1.1",
+    "description": "A Universal Message Transformation Engine",
+    "contact": {
+      "name": "Plasmatic Team",
+      "email": "enquires@yistabraq.io"
+    },
+    "license": {
+      "name": "Apache 2.0",
+      "identifier": "Apache-2.0",
+      "url": "https://opensource.org/license/apache-2-0"
+    },
+    "external_docs_url": "https://sandbox.yistabraq.io",
+    "server_url": "http://localhost:3000"
+  },
+  "database": {
+    "type": "mongodb",
+    "connection": {
+      "uri": "mongodb://localhost:27017",
+      "timeout_ms": 5000,
+      "pool": {
+        "max_size": 10,
+        "min_size": 2,
+        "max_idle_time_ms": 60000
+      }
+    },
+    "storage": {
+      "database": "mt2mx",
+      "collection": "mt2mx_audit"
+    },
+    "options": {
+      "publish_mode": "async",
+      "persist_transform": true,
+      "persist_validate": false,
+      "persist_generate": false
+    }
+  },
+  "auth": {
+    "mode": "api_key",
+    "allow_unauthenticated_admin": false,
+    "api_keys": [
+      { "client_id": "A", "key_hash": "sha256:dc6715e76ca8f2c195e12c92ffc2109b120c84f72ca345be69894fa5de9b5704", "roles": ["convert", "audit_read"] },
+      { "client_id": "B", "key_hash": "sha256:8edb17933857e8499f9ce5c2b64c1acb53ab5c08851d2eb9a0559d4278cd1030", "roles": ["convert", "audit_read"] },
+      { "client_id": "admin", "key_hash": "sha256:25bb7d354c262c447c627d0165c7fe522710dc99252836a50f4a1c340b124443", "roles": ["admin"] }
+    ],
+    "jwt": {
+      "issuer": "",
+      "audience": "",
+      "jwks_url": null,
+      "jwks_file": null,
+      "algorithms": ["RS256"],
+      "leeway_seconds": 30,
+      "jwks_cache_seconds": 300,
+      "client_id_claim": "azp",
+      "roles_claim": "realm_access.roles",
+      "role_mapping": {
+        "mt2mx-convert": "convert",
+        "mt2mx-audit": "audit_read",
+        "mt2mx-admin": "admin"
+      }
+    }
+  },
+  "storage": {
+    "backend": "mongodb"
+  }
+}

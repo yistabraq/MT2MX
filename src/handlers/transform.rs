@@ -1,4 +1,4 @@
-use axum::{Json, extract::State, http::StatusCode};
+use axum::{Extension, Json, extract::State, http::StatusCode};
 use dataflow_rs::engine::message::Message;
 use serde_json::Value;
 use std::sync::Arc;
@@ -10,7 +10,7 @@ use super::helpers::{
     resolve_package_id,
 };
 use super::types::{TransformationRequest, TransformationResponse};
-use crate::types::{AppState, ReframeError};
+use crate::types::{AppState, mt2mxError};
 
 /// Unified transformation endpoint that handles both MT↔MX transformations
 #[utoipa::path(
@@ -27,6 +27,7 @@ use crate::types::{AppState, ReframeError};
 #[instrument(skip(state, request), fields(message_length = request.message.len()))]
 pub async fn transform(
     State(state): State<AppState>,
+    Extension(identity): Extension<crate::auth::Identity>,
     Json(request): Json<TransformationRequest>,
 ) -> Result<Json<TransformationResponse>, StatusCode> {
     let start_time = Instant::now();
@@ -49,6 +50,7 @@ pub async fn transform(
     // Prepare message for transformation
     let payload_value = Value::String(request.message.clone());
     let mut message = Message::new(Arc::new(payload_value));
+    crate::auth::add_client_to_message(&mut message, &identity.client_id);
 
     // Set metadata for workflow detection
     // Note: Package workflows are responsible for detecting message format
@@ -62,9 +64,9 @@ pub async fn transform(
             .get_mut("metadata")
             .and_then(|v| v.as_object_mut())
         {
-            // Add Reframe version
+            // Add mt2mx version
             metadata_obj.insert(
-                "reframe_version".to_string(),
+                "mt2mx_version".to_string(),
                 env!("CARGO_PKG_VERSION").to_string().into(),
             );
 
@@ -124,7 +126,7 @@ pub async fn transform(
                     debug_info: create_debug_info(request.debug, &message),
                     errors: workflow_errors
                         .into_iter()
-                        .map(|e| ReframeError::transformation_error("WORKFLOW_ERROR", e))
+                        .map(|e| mt2mxError::transformation_error("WORKFLOW_ERROR", e))
                         .collect(),
                     warnings: Vec::new(),
                     processing_time_ms: Some(processing_time),
@@ -198,7 +200,7 @@ pub async fn transform(
                                 message_type: None,
                                 result: None,
                                 debug_info: create_debug_info(request.debug, &message),
-                                errors: vec![ReframeError::transformation_error(
+                                errors: vec![mt2mxError::transformation_error(
                                     "EMPTY_RESULT",
                                     "Transformation completed but produced empty or invalid result"
                                         .to_string(),
@@ -228,7 +230,7 @@ pub async fn transform(
                         message_type: None,
                         result: None,
                         debug_info: create_debug_info(request.debug, &message),
-                        errors: vec![ReframeError::transformation_error(
+                        errors: vec![mt2mxError::transformation_error(
                             "NO_RESULT",
                             "Transformation completed but no valid result was produced".to_string(),
                         )],
@@ -259,7 +261,7 @@ pub async fn transform(
                 message_type: None,
                 result: None,
                 debug_info: create_debug_info(request.debug, &message),
-                errors: vec![ReframeError::internal_error(e.to_string())],
+                errors: vec![mt2mxError::internal_error(e.to_string())],
                 warnings: Vec::new(),
                 processing_time_ms: Some(processing_time),
             }))

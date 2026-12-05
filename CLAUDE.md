@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-**Reframe** is an enterprise-grade, open-source bidirectional SWIFT MT ↔ ISO 20022 transformation service built in Rust. It provides REST API endpoints for converting between legacy SWIFT MT messages and modern ISO 20022 XML format in both directions.
+**mt2mx** is an enterprise-grade, open-source bidirectional SWIFT MT ↔ ISO 20022 transformation service built in Rust. It provides REST API endpoints for converting between legacy SWIFT MT messages and modern ISO 20022 XML format in both directions.
 
 ## Development Commands
 
@@ -38,7 +38,7 @@ python3 test/simple_benchmark.py
 
 ### Performance Configuration
 
-Reframe uses an async Engine with Tokio runtime for high-performance message processing. Performance settings can be configured via `reframe.config.json` or environment variables.
+mt2mx uses an async Engine with Tokio runtime for high-performance message processing. Performance settings can be configured via `mt2mx.config.json` or environment variables.
 
 #### Runtime Architecture
 
@@ -56,7 +56,7 @@ Performance can be configured in three ways (priority order):
    TOKIO_WORKER_THREADS=8 cargo run
    ```
 
-2. **Configuration File** (`reframe.config.json`)
+2. **Configuration File** (`mt2mx.config.json`)
    ```json
    {
      "server": {
@@ -74,7 +74,7 @@ Performance can be configured in three ways (priority order):
 #### Performance Examples
 
 ```bash
-# Use configuration from reframe.config.json
+# Use configuration from mt2mx.config.json
 cargo run --release
 
 # Override with environment variable
@@ -145,13 +145,13 @@ cargo clippy -- -D warnings
 
 ```bash
 # Build container (downloads package automatically)
-docker build -t reframe .
+docker build -t mt2mx .
 
 # Build with specific package URL
-docker build --build-arg PACKAGE_URL=https://github.com/GoPlasmatic/reframe-package-swift-cbpr/releases/download/v2.1.2/reframe-swift-cbpr-v2.1.2.zip -t reframe .
+docker build --build-arg PACKAGE_URL=https://github.com/yistabraq/mt2mx-package-swift-cbpr/releases/download/v2.1.2/mt2mx-swift-cbpr-v2.1.2.zip -t mt2mx .
 
 # Run container (package is baked into image)
-docker run -p 3000:3000 reframe
+docker run -p 3000:3000 mt2mx
 
 # Build and run with docker-compose (recommended)
 docker-compose up -d
@@ -175,7 +175,7 @@ The application follows a unified package-based architecture with clear separati
    - **Validation Engine**: Message validation for both MT and MX
    - All engines use dataflow-rs for workflow orchestration
    - Engines are initialized once from package configuration and reused across requests
-   - Package loading system supports `REFRAME_PACKAGE_PATH` environment variable
+   - Package loading system supports `MT2MX_PACKAGE_PATH` environment variable
 
 3. **Message Parsing**:
    - `src/parse_mt.rs`: SWIFT MT parsing with custom parser
@@ -212,11 +212,11 @@ The application follows a unified package-based architecture with clear separati
 
 ### Package-Based Workflow System
 
-Workflows are now loaded from external packages (default: `../reframe-package-swift-cbpr/`):
+Workflows are now loaded from external packages (default: `../mt2mx-package-swift-cbpr/`):
 
 ```
-reframe-package-swift-cbpr/
-├── reframe-package.json    # Package configuration
+mt2mx-package-swift-cbpr/
+├── mt2mx-package.json    # Package configuration
 ├── transform/
 │   ├── index.json          # Unified bidirectional workflow index
 │   ├── outgoing/           # MT → MX transformations
@@ -250,7 +250,7 @@ reframe-package-swift-cbpr/
         └── pacs008_to_mt103_cbpr_standard.json
 ```
 
-#### Package Configuration (`reframe-package.json`)
+#### Package Configuration (`mt2mx-package.json`)
 
 ```json
 {
@@ -358,17 +358,17 @@ Each scenario file contains:
 
 ### Adding Support for a New Message Type
 
-All workflows are now in the external package (`../reframe-package-swift-cbpr/`):
+All workflows are now in the external package (`../mt2mx-package-swift-cbpr/`):
 
 1. **For MT → MX transformation (outgoing)**:
-   - Navigate to package: `cd ../reframe-package-swift-cbpr`
+   - Navigate to package: `cd ../mt2mx-package-swift-cbpr`
    - Create workflow directory: `transform/outgoing/MT{XXX}/`
    - Add workflow files: `bah-mapping.json`, `document-mapping.json`, `precondition.json`, `postcondition.json`
    - Update `transform/index.json` to include new workflows (with `outgoing/MT{XXX}/` prefix)
    - Add test scenario in `scenarios/outgoing/`
 
 2. **For MX → MT transformation (incoming)**:
-   - Navigate to package: `cd ../reframe-package-swift-cbpr`
+   - Navigate to package: `cd ../mt2mx-package-swift-cbpr`
    - Create workflow directory: `transform/incoming/{message_type}/`
    - Add numbered workflow files following existing patterns (01-variant-detection.json, etc.)
    - Update `transform/index.json` to include new workflows (with `incoming/{message_type}/` prefix)
@@ -376,14 +376,14 @@ All workflows are now in the external package (`../reframe-package-swift-cbpr/`)
 
 3. **Register scenarios**:
    - Update `scenarios/index.json` with new scenario mappings (use "outgoing"/"incoming" keys)
-   - Reload workflows in Reframe: `POST /admin/reload-workflows`
+   - Reload workflows in mt2mx: `POST /admin/reload-workflows`
    - Test with: `python3 test/test_scenarios.py -m {message_type} -d`
 
 ## Configuration
 
-Reframe uses a centralized `reframe.config.json` configuration file with sensible defaults. All configuration can be overridden via environment variables.
+mt2mx uses a centralized `mt2mx.config.json` configuration file with sensible defaults. All configuration can be overridden via environment variables.
 
-### Configuration File (`reframe.config.json`)
+### Configuration File (`mt2mx.config.json`)
 
 The configuration file supports the following sections:
 
@@ -392,7 +392,7 @@ The configuration file supports the following sections:
   "version": "1.0",
   "packages": [
     {
-      "path": "../reframe-package-swift-cbpr",
+      "path": "../mt2mx-package-swift-cbpr",
       "enabled": true
     }
   ],
@@ -401,7 +401,7 @@ The configuration file supports the following sections:
     "port": 3000,
     "runtime": {
       "tokio_worker_threads": "auto",
-      "thread_name_prefix": "reframe-worker"
+      "thread_name_prefix": "mt2mx-worker"
     }
   },
   "logging": {
@@ -414,30 +414,30 @@ The configuration file supports the following sections:
     "file_output": {
       "enabled": false,
       "directory": "./logs",
-      "file_prefix": "reframe",
+      "file_prefix": "mt2mx",
       "rotation": "daily"
     }
   },
   "api_docs": {
     "enabled": true,
-    "title": "Reframe API",
+    "title": "mt2mx API",
     "version": "3.1.1",
     "description": "Enterprise-grade bidirectional SWIFT MT ↔ ISO 20022 transformation service",
     "contact": {
       "name": "Plasmatic Team",
-      "email": "enquires@goplasmatic.io"
+      "email": "enquires@yistabraq.io"
     },
     "license": {
       "name": "Apache 2.0",
       "identifier": "Apache-2.0",
       "url": "https://opensource.org/license/apache-2-0"
     },
-    "external_docs_url": "https://sandbox.goplasmatic.io",
+    "external_docs_url": "https://sandbox.yistabraq.io",
     "server_url": "http://localhost:3000"
   },
   "defaults": {
     "package_id": null,
-    "package_path": "../reframe-package-swift-cbpr"
+    "package_path": "../mt2mx-package-swift-cbpr"
   }
 }
 ```
@@ -446,7 +446,7 @@ The configuration file supports the following sections:
 
 Configuration values are resolved in this order (highest priority first):
 1. **Environment Variables** - Override everything
-2. **Configuration File** - `reframe.config.json`
+2. **Configuration File** - `mt2mx.config.json`
 3. **Built-in Defaults** - Hardcoded fallbacks
 
 ### Environment Variables
@@ -454,14 +454,14 @@ Configuration values are resolved in this order (highest priority first):
 All configuration values can be overridden via environment variables:
 
 #### Server Configuration
-- **`REFRAME_HOST`**: Server bind address (default: from config or `0.0.0.0`)
-- **`REFRAME_PORT`**: Server port (default: from config or `3000`)
+- **`mt2mx_HOST`**: Server bind address (default: from config or `0.0.0.0`)
+- **`mt2mx_PORT`**: Server port (default: from config or `3000`)
 - **`TOKIO_WORKER_THREADS`**: Number of Tokio async runtime worker threads (default: from config or CPU count)
-- **`TOKIO_THREAD_NAME`**: Thread name prefix (default: from config or `reframe-worker`)
+- **`TOKIO_THREAD_NAME`**: Thread name prefix (default: from config or `mt2mx-worker`)
 
 #### Package Configuration
-- **`REFRAME_PACKAGE_PATH`**: Path to workflow package (default: from config or `../reframe-package-swift-cbpr`)
-- **`REFRAME_DEFAULT_PACKAGE`**: Default package ID to use (optional)
+- **`MT2MX_PACKAGE_PATH`**: Path to workflow package (default: from config or `../mt2mx-package-swift-cbpr`)
+- **`mt2mx_DEFAULT_PACKAGE`**: Default package ID to use (optional)
 
 #### Logging Configuration
 - **`RUST_LOG`**: Log level (default: from config or `info`)
@@ -505,7 +505,7 @@ All configuration values can be overridden via environment variables:
     "level": "info",
     "file_output": {
       "enabled": true,
-      "directory": "/var/log/reframe",
+      "directory": "/var/log/mt2mx",
       "rotation": "daily"
     }
   },
@@ -589,7 +589,7 @@ Common issues when creating/fixing MX scenarios:
 ### Engine Management
 - The application maintains 3 unified engines (transform, generate, validate) that persist across requests
 - Transform engine handles both outgoing (MT→MX) and incoming (MX→MT) transformations
-- Workflow packages are loaded from external directory (configurable via `REFRAME_PACKAGE_PATH`)
+- Workflow packages are loaded from external directory (configurable via `MT2MX_PACKAGE_PATH`)
 - Workflow modifications can be hot-reloaded without restart via `/admin/reload-workflows`
 - All transformations are logged with structured tracing
 
@@ -601,7 +601,7 @@ Common issues when creating/fixing MX scenarios:
 
 ## Custom Fields
 
-Reframe supports package-specific custom fields that are computed using JSONLogic expressions and exposed through the GraphQL API. This feature enables packages to add domain-specific business logic and derived fields without modifying the core Reframe codebase.
+mt2mx supports package-specific custom fields that are computed using JSONLogic expressions and exposed through the GraphQL API. This feature enables packages to add domain-specific business logic and derived fields without modifying the core mt2mx codebase.
 
 ### Overview
 
@@ -768,7 +768,7 @@ The Dockerfile uses a multi-stage build:
 1. **Builder stage**: Compiles the Rust application with dependencies cached
 2. **Runtime stage**: Minimal Debian image with only runtime dependencies
 3. **Package Download**: Downloads and extracts workflow package from configurable URL during build
-4. **Configuration**: Bakes reframe.config.json into the image with Docker-appropriate paths
+4. **Configuration**: Bakes mt2mx.config.json into the image with Docker-appropriate paths
 
 Container runs as non-root user (appuser) on port 3000.
 

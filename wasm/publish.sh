@@ -10,7 +10,7 @@ LICENSE=$(grep '^license' Cargo.toml | head -1 | sed 's/.*"\(.*\)".*/\1/')
 # Extract keywords array (TOML array format is valid JSON)
 KEYWORDS=$(grep '^keywords' Cargo.toml | head -1 | sed 's/keywords = //')
 
-echo "Building reframe-wasm v$VERSION"
+echo "Building mt2mx-wasm v$VERSION"
 echo "  Description: $DESCRIPTION"
 echo "  Author: $AUTHOR"
 echo "  Repository: $REPOSITORY"
@@ -25,17 +25,17 @@ wasm-pack build --target web --out-dir pkg
 cd pkg
 cat > package.json << EOF
 {
-  "name": "@goplasmatic/reframe-wasm",
+  "name": "@yistabraq/mt2mx-wasm",
   "version": "$VERSION",
   "description": "$DESCRIPTION",
   "type": "module",
-  "main": "reframe_wasm.js",
-  "types": "reframe_wasm.d.ts",
+  "main": "mt2mx_wasm.js",
+  "types": "mt2mx_wasm.d.ts",
   "files": [
-    "reframe_wasm_bg.wasm",
-    "reframe_wasm.js",
-    "reframe_wasm.d.ts",
-    "reframe_wasm_bg.wasm.d.ts"
+    "mt2mx_wasm_bg.wasm",
+    "mt2mx_wasm.js",
+    "mt2mx_wasm.d.ts",
+    "mt2mx_wasm_bg.wasm.d.ts"
   ],
   "repository": {
     "type": "git",

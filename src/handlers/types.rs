@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use utoipa::ToSchema;
 
-use crate::types::ReframeError;
+use crate::types::mt2mxError;
 
 #[derive(Debug, Serialize, Clone, ToSchema)]
 pub struct ResponseMetadata {
@@ -75,7 +75,7 @@ pub struct SampleGenerationResponse {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub scenario: Option<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub errors: Vec<ReframeError>,
+    pub errors: Vec<mt2mxError>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub warnings: Vec<String>,
     /// Full Message object for debugging (when debug=true)
@@ -100,7 +100,7 @@ pub struct TransformationResponse {
     pub message_type: Option<String>,
     pub result: Option<Value>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub errors: Vec<ReframeError>,
+    pub errors: Vec<mt2mxError>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub warnings: Vec<String>,
     /// Full Message object for debugging (when debug=true)
@@ -210,7 +210,7 @@ pub struct ValidationResponse {
     pub package: String,
     pub message_type: Option<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub errors: Vec<ReframeError>,
+    pub errors: Vec<mt2mxError>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub warnings: Vec<String>,
     /// Full Message object for debugging (when debug=true)

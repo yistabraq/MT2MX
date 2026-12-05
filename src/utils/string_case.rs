@@ -7,7 +7,7 @@
 ///
 /// # Examples
 /// ```
-/// use reframe::utils::string_case::to_pascal_case;
+/// use mt2mx::utils::string_case::to_pascal_case;
 ///
 /// assert_eq!(to_pascal_case("swift-cbpr-mt-mx"), "SwiftCbprMtMx");
 /// assert_eq!(to_pascal_case("other-package"), "OtherPackage");
@@ -34,7 +34,7 @@ pub fn to_pascal_case(s: &str) -> String {
 ///
 /// # Examples
 /// ```
-/// use reframe::utils::string_case::to_camel_case;
+/// use mt2mx::utils::string_case::to_camel_case;
 ///
 /// assert_eq!(to_camel_case("transaction_risk_score"), "transactionRiskScore");
 /// assert_eq!(to_camel_case("is_cross_border"), "isCrossBorder");

@@ -1,6 +1,6 @@
-# 🐳 Docker Setup for Reframe v3.1.1
+# 🐳 Docker Setup for mt2mx v3.1.1
 
-Complete guide for running Reframe in Docker with the package-based architecture.
+Complete guide for running mt2mx in Docker with the package-based architecture.
 
 ## Quick Start
 
@@ -9,7 +9,7 @@ Complete guide for running Reframe in Docker with the package-based architecture
 docker-compose up -d
 
 # View logs
-docker-compose logs -f reframe-app
+docker-compose logs -f mt2mx-app
 
 # Check health
 curl http://localhost:3000/health
@@ -20,8 +20,8 @@ docker-compose down
 
 ## Architecture Overview
 
-The Docker setup for Reframe v3.1.1 uses a **package-based architecture** where:
-- The Reframe application binary is built into the container
+The Docker setup for mt2mx v3.1.1 uses a **package-based architecture** where:
+- The mt2mx application binary is built into the container
 - Workflow packages are **downloaded during build** from a configurable URL
 - Configuration is **baked into the image** with Docker-appropriate paths
 - Logs are persisted to a mounted volume
@@ -38,14 +38,14 @@ This approach allows you to:
 ### Dockerfile
 
 Multi-stage build that creates a minimal runtime image:
-- **Builder stage**: Compiles Reframe with Rust 1.89
+- **Builder stage**: Compiles mt2mx with Rust 1.89
 - **Runtime stage**: Debian slim with only necessary dependencies
 - **Package Download**: Downloads and extracts workflow package from URL during build
-- **Configuration**: Bakes reframe.config.json into the image
+- **Configuration**: Bakes mt2mx.config.json into the image
 
 ### docker-compose.yml
 
-Orchestrates the Reframe service:
+Orchestrates the mt2mx service:
 - **Build Args**: Configures PACKAGE_URL for downloading workflow packages
 - **Environment Variables**: Allows .env file configuration
 - **Logs Mount**: Mounts logs directory (read-write)
@@ -71,7 +71,7 @@ Example environment configuration for docker-compose:
 
 Separate container for running benchmark tests:
 - Python 3.11 with aiohttp and requests
-- Waits for Reframe to be healthy before running
+- Waits for mt2mx to be healthy before running
 - Can be enabled with `--profile benchmark`
 
 ## Prerequisites
@@ -89,12 +89,12 @@ Before running with Docker, ensure you have:
 Your directory structure is simple:
 
 ```
-Reframe/                              # This repository
+mt2mx/                              # This repository
 ├── Dockerfile
 ├── docker-compose.yml
 ├── .env.example                      # Example configuration
 ├── .env                              # Optional: Your configuration
-├── reframe.config.json               # Configuration (baked into image)
+├── mt2mx.config.json               # Configuration (baked into image)
 ├── logs/                             # Created automatically for log output
 └── src/
 ```
@@ -105,14 +105,14 @@ Reframe/                              # This repository
 
 ### Basic Usage
 
-Start Reframe with default configuration:
+Start mt2mx with default configuration:
 
 ```bash
 # Build and start
 docker-compose up -d
 
 # View logs
-docker-compose logs -f reframe-app
+docker-compose logs -f mt2mx-app
 
 # Check status
 docker-compose ps
@@ -130,13 +130,13 @@ Configure which workflow package to download by creating a `.env` file:
 cp .env.example .env
 
 # Edit to set your package URL
-PACKAGE_URL=https://github.com/GoPlasmatic/reframe-package-swift-cbpr/releases/download/v2.1.2/reframe-swift-cbpr-v2.1.2.zip
+PACKAGE_URL=https://github.com/yistabraq/mt2mx-package-swift-cbpr/releases/download/v2.1.2/mt2mx-swift-cbpr-v2.1.2.zip
 ```
 
 **Examples**:
 ```bash
 # Use a specific version
-PACKAGE_URL=https://github.com/GoPlasmatic/reframe-package-swift-cbpr/releases/download/v2.1.2/reframe-swift-cbpr-v2.1.2.zip
+PACKAGE_URL=https://github.com/yistabraq/mt2mx-package-swift-cbpr/releases/download/v2.1.2/mt2mx-swift-cbpr-v2.1.2.zip
 
 # Use a custom server
 PACKAGE_URL=https://your-server.com/packages/custom-package.zip
@@ -155,7 +155,7 @@ Override settings with environment variables:
 ```bash
 # Edit docker-compose.yml or use docker-compose.override.yml
 services:
-  reframe-app:
+  mt2mx-app:
     environment:
       - RUST_LOG=debug
       - TOKIO_WORKER_THREADS=16
@@ -179,7 +179,7 @@ docker-compose --profile benchmark up -d
 # View benchmark logs
 docker-compose logs -f benchmark-runner
 
-# The benchmark will run automatically after reframe-app is healthy
+# The benchmark will run automatically after mt2mx-app is healthy
 ```
 
 ## Volume Mounts
@@ -188,11 +188,11 @@ docker-compose logs -f benchmark-runner
 
 ```yaml
 volumes:
-  - ./logs:/var/log/reframe
+  - ./logs:/var/log/mt2mx
 ```
 
 - **Source**: `./logs` (created automatically)
-- **Target**: `/var/log/reframe`
+- **Target**: `/var/log/mt2mx`
 - **Mode**: `rw` (read-write)
 
 **Note**: Workflow packages and configuration are no longer mounted as volumes - they are baked into the Docker image during build.
@@ -206,10 +206,10 @@ volumes:
 docker-compose build
 
 # Build manually
-docker build -t reframe:3.1.1 .
+docker build -t mt2mx:3.1.1 .
 
 # Build with custom tag
-docker build -t myorg/reframe:latest .
+docker build -t myorg/mt2mx:latest .
 ```
 
 ### Build Arguments
@@ -218,16 +218,16 @@ The Dockerfile supports the following build arguments:
 
 ```bash
 # Specify package URL
-docker build --build-arg PACKAGE_URL=https://example.com/package.zip -t reframe:3.1.1 .
+docker build --build-arg PACKAGE_URL=https://example.com/package.zip -t mt2mx:3.1.1 .
 
 # Use different Rust version (default: 1.89)
-docker build --build-arg RUST_VERSION=1.85 -t reframe:3.1.1 .
+docker build --build-arg RUST_VERSION=1.85 -t mt2mx:3.1.1 .
 
 # Combine both
 docker build \
   --build-arg PACKAGE_URL=https://example.com/package.zip \
   --build-arg RUST_VERSION=1.89 \
-  -t reframe:3.1.1 .
+  -t mt2mx:3.1.1 .
 ```
 
 ## Running
@@ -242,7 +242,7 @@ docker-compose up -d
 docker-compose up
 
 # Scale (if needed)
-docker-compose up -d --scale reframe-app=3
+docker-compose up -d --scale mt2mx-app=3
 ```
 
 ### Run Standalone
@@ -250,19 +250,19 @@ docker-compose up -d --scale reframe-app=3
 ```bash
 # Run the container (package already baked in during build)
 docker run -d \
-  --name reframe \
+  --name mt2mx \
   -p 3000:3000 \
-  -v $(pwd)/logs:/var/log/reframe \
+  -v $(pwd)/logs:/var/log/mt2mx \
   -e RUST_LOG=info \
   -e TOKIO_WORKER_THREADS=8 \
-  reframe:3.1.1
+  mt2mx:3.1.1
 
 # View logs
-docker logs -f reframe
+docker logs -f mt2mx
 
 # Stop
-docker stop reframe
-docker rm reframe
+docker stop mt2mx
+docker rm mt2mx
 ```
 
 ### Run with Different Package Version
@@ -272,15 +272,15 @@ To use a different package version, rebuild the image with a new PACKAGE_URL:
 ```bash
 # Build with specific package version
 docker build \
-  --build-arg PACKAGE_URL=https://github.com/GoPlasmatic/reframe-package-swift-cbpr/releases/download/v2.1.2/reframe-swift-cbpr-v2.1.2.zip \
-  -t reframe:3.1.1-v2.1 .
+  --build-arg PACKAGE_URL=https://github.com/yistabraq/mt2mx-package-swift-cbpr/releases/download/v2.1.2/mt2mx-swift-cbpr-v2.1.2.zip \
+  -t mt2mx:3.1.1-v2.1 .
 
 # Run the new image
 docker run -d \
-  --name reframe \
+  --name mt2mx \
   -p 3000:3000 \
-  -v $(pwd)/logs:/var/log/reframe \
-  reframe:3.1.1-v2.1
+  -v $(pwd)/logs:/var/log/mt2mx \
+  mt2mx:3.1.1-v2.1
 ```
 
 ## Health Checks
@@ -303,7 +303,7 @@ Check health status:
 docker-compose ps
 
 # Via docker
-docker inspect reframe-app | jq '.[0].State.Health'
+docker inspect mt2mx-app | jq '.[0].State.Health'
 
 # Via API
 curl http://localhost:3000/health
@@ -318,28 +318,28 @@ curl http://localhost:3000/health
 docker-compose logs
 
 # Follow logs
-docker-compose logs -f reframe-app
+docker-compose logs -f mt2mx-app
 
 # Last 100 lines
-docker-compose logs --tail=100 reframe-app
+docker-compose logs --tail=100 mt2mx-app
 
 # Logs with timestamps
-docker-compose logs -t reframe-app
+docker-compose logs -t mt2mx-app
 ```
 
 ### Log Files
 
-When file logging is enabled (via reframe.config.json):
+When file logging is enabled (via mt2mx.config.json):
 
 ```bash
 # View log files
 ls -la logs/
 
 # Tail log file
-tail -f logs/reframe-prod.log
+tail -f logs/mt2mx-prod.log
 
 # Search logs
-grep "error" logs/reframe-prod.log
+grep "error" logs/mt2mx-prod.log
 ```
 
 ## Troubleshooting
@@ -348,13 +348,13 @@ grep "error" logs/reframe-prod.log
 
 **Check logs**:
 ```bash
-docker-compose logs reframe-app
+docker-compose logs mt2mx-app
 ```
 
 **Common issues**:
 1. Package path not found:
    ```
-   Error: Package configuration not found: /packages/swift-cbpr/reframe-package.json
+   Error: Package configuration not found: /packages/swift-cbpr/mt2mx-package.json
    ```
    **Solution**: Ensure the workflow package is cloned and mounted correctly
 
@@ -372,12 +372,12 @@ docker-compose logs reframe-app
 
 **Check if package was downloaded correctly**:
 ```bash
-docker exec reframe-app ls -la /packages/swift-cbpr/
+docker exec mt2mx-app ls -la /packages/swift-cbpr/
 ```
 
 **Expected output**:
 ```
-drwxr-xr-x  reframe-package.json
+drwxr-xr-x  mt2mx-package.json
 drwxr-xr-x  transform/
 drwxr-xr-x  generate/
 drwxr-xr-x  validate/
@@ -399,7 +399,7 @@ environment:
 
 **Check resource usage**:
 ```bash
-docker stats reframe-app
+docker stats mt2mx-app
 ```
 
 **Optimize for production**:
@@ -423,7 +423,7 @@ To update workflows to a new version:
 
 ```bash
 # 1. Update PACKAGE_URL in .env to point to new version
-echo "PACKAGE_URL=https://github.com/GoPlasmatic/reframe-package-swift-cbpr/releases/download/v2.1.2/reframe-swift-cbpr-v2.1.2.zip" > .env
+echo "PACKAGE_URL=https://github.com/yistabraq/mt2mx-package-swift-cbpr/releases/download/v2.1.2/mt2mx-swift-cbpr-v2.1.2.zip" > .env
 
 # 2. Rebuild the image
 docker-compose build
@@ -446,17 +446,17 @@ curl http://localhost:3000/health
 version: '3.8'
 
 services:
-  reframe:
+  mt2mx:
     build:
       context: .
       args:
-        PACKAGE_URL: https://github.com/GoPlasmatic/reframe-package-swift-cbpr/releases/download/v2.1.2/reframe-swift-cbpr-v2.1.2.zip
-    image: myorg/reframe:3.1.1
-    container_name: reframe-prod
+        PACKAGE_URL: https://github.com/yistabraq/mt2mx-package-swift-cbpr/releases/download/v2.1.2/mt2mx-swift-cbpr-v2.1.2.zip
+    image: myorg/mt2mx:3.1.1
+    container_name: mt2mx-prod
     ports:
       - "3000:3000"
     volumes:
-      - /var/log/reframe:/var/log/reframe
+      - /var/log/mt2mx:/var/log/mt2mx
     environment:
       - RUST_LOG=info
       - TOKIO_WORKER_THREADS=16
@@ -494,8 +494,8 @@ For high availability, run multiple replicas:
 version: '3.8'
 
 services:
-  reframe:
-    image: myorg/reframe:3.1.1
+  mt2mx:
+    image: myorg/mt2mx:3.1.1
     deploy:
       replicas: 3
       restart_policy:
@@ -513,7 +513,7 @@ Add monitoring services:
 
 ```yaml
 services:
-  reframe:
+  mt2mx:
     # ... existing config
     labels:
       - "prometheus.scrape=true"
@@ -546,7 +546,7 @@ services:
 
 2. **Use explicit image versions** in production:
    ```yaml
-   image: myorg/reframe:3.1.1  # Not :latest
+   image: myorg/mt2mx:3.1.1  # Not :latest
    ```
 
 3. **Set resource limits**:
@@ -573,13 +573,13 @@ services:
 6. **Persist logs**:
    ```yaml
    volumes:
-     - ./logs:/var/log/reframe
+     - ./logs:/var/log/mt2mx
    ```
 
 7. **Use networks for isolation**:
    ```yaml
    networks:
-     - reframe-network
+     - mt2mx-network
    ```
 
 ## Additional Resources

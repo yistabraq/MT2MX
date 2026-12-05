@@ -1,0 +1,25 @@
+info:
+  name: 02 JWT audit client B
+  type: http
+  seq: 2
+http:
+  method: POST
+  url: "{{baseUrl}}/graphql"
+  headers:
+    - name: Authorization
+      value: "Bearer {{jwtAuditB}}"
+  body:
+    type: graphql
+    data: |-
+      query {
+        messages(limit: 50) {
+          ... on MessageConnection {
+            messages { id packageId }
+            totalCount
+          }
+        }
+      }
+  auth: inherit
+settings:
+  encodeUrl: true
+  timeout: 0

@@ -1,0 +1,18 @@
+info:
+  name: 02 Valid convert JWT on admin route (403)
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/admin/reload-workflows"
+  headers:
+    - name: Authorization
+      value: "Bearer {{jwtConvert}}"
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

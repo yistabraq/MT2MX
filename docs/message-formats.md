@@ -1,6 +1,6 @@
 # 📋 Message Formats: A Guide to SWIFT MT and ISO 20022 Transformations
 
-Welcome! This document provides a comprehensive guide to the SWIFT MT and ISO 20022 message formats supported by Reframe. Here, you'll find everything you need to understand how Reframe handles message transformations, covering payments, cancellations, investigations, and more.
+Welcome! This document provides a comprehensive guide to the SWIFT MT and ISO 20022 message formats supported by mt2mx. Here, you'll find everything you need to understand how mt2mx handles message transformations, covering payments, cancellations, investigations, and more.
 
 ## Table of Contents
 
@@ -16,7 +16,7 @@ Welcome! This document provides a comprehensive guide to the SWIFT MT and ISO 20
 
 ## Overview
 
-Reframe excels at transforming messages between SWIFT MT and ISO 20022 formats. We handle the entire lifecycle of financial messaging, including:
+mt2mx excels at transforming messages between SWIFT MT and ISO 20022 formats. We handle the entire lifecycle of financial messaging, including:
 
 - Payments
 - Cancellations
@@ -24,7 +24,7 @@ Reframe excels at transforming messages between SWIFT MT and ISO 20022 formats. 
 - Cash Management
 - Cheque Processing
 
-In essence, Reframe ensures smooth, bidirectional transformations, so you don't have to worry about the complexities.
+In essence, mt2mx ensures smooth, bidirectional transformations, so you don't have to worry about the complexities.
 
 ### What Message Families Do We Support?
 
@@ -52,7 +52,7 @@ Here’s a snapshot of our message coverage:
 
 ## Forward Transformations
 
-Let's dive into how Reframe transforms messages from SWIFT MT to ISO 20022.
+Let's dive into how mt2mx transforms messages from SWIFT MT to ISO 20022.
 
 ### Payment Messages
 
@@ -215,7 +215,7 @@ Response to cheque stop payment request.
 
 ## Reverse Transformations
 
-Now, let's explore how Reframe transforms messages from ISO 20022 back to SWIFT MT.
+Now, let's explore how mt2mx transforms messages from ISO 20022 back to SWIFT MT.
 
 ### Payment Messages
 

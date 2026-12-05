@@ -1,13 +1,13 @@
-//! Custom error types for Reframe
+//! Custom error types for mt2mx
 //!
 //! This module defines structured error types using thiserror for better error handling
 //! and context throughout the application.
 
 use thiserror::Error;
 
-/// Top-level error type for all Reframe errors
+/// Top-level error type for all mt2mx errors
 #[derive(Error, Debug)]
-pub enum ReframeError {
+pub enum mt2mxError {
     #[error("Database error: {0}")]
     Database(#[from] DatabaseError),
 
@@ -84,8 +84,8 @@ impl From<GraphQLError> for String {
     }
 }
 
-impl From<ReframeError> for String {
-    fn from(err: ReframeError) -> String {
+impl From<mt2mxError> for String {
+    fn from(err: mt2mxError) -> String {
         err.to_string()
     }
 }

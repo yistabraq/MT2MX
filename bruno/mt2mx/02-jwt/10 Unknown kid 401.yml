@@ -1,0 +1,17 @@
+info:
+  name: 10 Unknown kid (401)
+  type: http
+  seq: 10
+http:
+  method: POST
+  url: "{{baseUrl}}/api/transform"
+  headers:
+    - name: Authorization
+      value: "Bearer {{jwtUnknownKid}}"
+  body:
+    type: json
+    data: '{"message":"invalid","validation":false}'
+  auth: inherit
+settings:
+  encodeUrl: true
+  timeout: 0

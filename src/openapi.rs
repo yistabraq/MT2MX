@@ -1,5 +1,6 @@
 use utoipa::OpenApi;
 use utoipa::openapi::ServerBuilder;
+use utoipa::openapi::security::{HttpAuthScheme, HttpBuilder, SecurityScheme};
 use utoipa_swagger_ui::SwaggerUi;
 
 use crate::handlers::types::{
@@ -7,19 +8,19 @@ use crate::handlers::types::{
     ResponseMetadata, SampleGenerationRequest, SampleGenerationResponse, TransformationRequest,
     TransformationResponse, ValidationRequest, ValidationResponse, WorkflowInfo, WorkflowsInfo,
 };
-use crate::types::{ErrorType, ReframeError};
+use crate::types::{ErrorType, mt2mxError};
 
 // Note: OpenAPI macro uses compile-time values, so we keep defaults here
 // but allow runtime override via with_config method
 #[derive(OpenApi)]
 #[openapi(
     info(
-        title = "Reframe API",
+        title = "mt2mx API",
         version = "3.1.1",
         description = "A Universal Message Transformation Engine",
         contact(
             name = "Plasmatic Team",
-            email = "enquires@goplasmatic.io"
+            email = "enquires@yistabraq.io"
         ),
         license(
             name = "Apache 2.0",
@@ -51,7 +52,7 @@ use crate::types::{ErrorType, ReframeError};
             PackagesResponse,
 
             // Shared types
-            ReframeError,
+            mt2mxError,
             ErrorType,
             EngineStatus,
             ConfigInfo,
@@ -69,7 +70,7 @@ use crate::types::{ErrorType, ReframeError};
         (name = "packages", description = "Package management endpoints"),
         (name = "admin", description = "Administrative endpoints")
     ),
-    external_docs(url = "https://sandbox.goplasmatic.io", description = "Full API documentation")
+    external_docs(url = "https://sandbox.yistabraq.io", description = "Full API documentation")
 )]
 pub struct ApiDoc;
 
@@ -118,6 +119,18 @@ impl ApiDoc {
                 .description(Some("Full API documentation".to_string()))
                 .build(),
         );
+
+        if let Some(components) = doc.components.as_mut() {
+            components.add_security_scheme(
+                "bearerAuth",
+                SecurityScheme::Http(
+                    HttpBuilder::new()
+                        .scheme(HttpAuthScheme::Bearer)
+                        .bearer_format("JWT")
+                        .build(),
+                ),
+            );
+        }
 
         doc
     }

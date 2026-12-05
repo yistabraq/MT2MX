@@ -1,0 +1,15 @@
+info:
+  name: 04 GraphQL missing token (401)
+  type: http
+  seq: 4
+http:
+  method: POST
+  url: "{{baseUrl}}/graphql"
+  body:
+    type: graphql
+    data: |-
+      query { messages(limit: 10) { __typename } }
+  auth: inherit
+settings:
+  encodeUrl: true
+  timeout: 0

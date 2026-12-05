@@ -4,11 +4,11 @@ use std::sync::Arc;
 
 use super::types::*;
 use super::{aggregation_types, dynamic_schema};
-use crate::database::mongodb::MongoDBClient;
 use crate::package_manager::PackageManager;
+use crate::database::DatabaseClient;
 
-/// The complete GraphQL schema for Reframe audit API (fully dynamic)
-pub type ReframeSchema = dynamic::Schema;
+/// The complete GraphQL schema for mt2mx audit API (fully dynamic)
+pub type mt2mxSchema = dynamic::Schema;
 
 /// Build the Query type with the unified messages query
 ///
@@ -44,7 +44,15 @@ fn build_query_type() -> Object {
                     // Determine mode: aggregate if metrics are provided
                     let is_aggregate_mode = metrics.is_some();
 
-                    let db_client = ctx.data::<Arc<MongoDBClient>>()?;
+                    let db_client = ctx.data::<Arc<dyn DatabaseClient>>()?;
+
+                    // Client ID isolation
+                    let identity = ctx.data::<crate::auth::Identity>()?;
+                    let client_id_scope = if identity.has_role(crate::auth::Role::AuditReadAll) {
+                        None
+                    } else {
+                        Some(identity.client_id.as_str())
+                    };
 
                     if is_aggregate_mode {
                         // AGGREGATE MODE
@@ -67,7 +75,7 @@ fn build_query_type() -> Object {
                             .map(|l| l.min(1000));
 
                         let result = db_client
-                            .aggregate(filter, &group_by, &metrics, sort.as_deref(), limit)
+                            .aggregate(filter, &group_by, &metrics, sort.as_deref(), limit, client_id_scope)
                             .await
                             .map_err(|e| Error::new(format!("Aggregation error: {}", e)))?;
 
@@ -103,7 +111,7 @@ fn build_query_type() -> Object {
                             .unwrap_or(false);
 
                         let connection = db_client
-                            .find_messages(filter, sort, Some(limit), Some(offset), recompute)
+                            .find_messages(filter, sort, Some(limit), Some(offset), recompute, client_id_scope)
                             .await
                             .map_err(|e| Error::new(format!("Database error: {}", e)))?;
 
@@ -160,9 +168,9 @@ fn build_query_type() -> Object {
 /// # Returns
 /// A configured GraphQL schema ready to execute queries
 pub fn create_schema(
-    database_client: Arc<MongoDBClient>,
+    database_client: Arc<dyn DatabaseClient>,
     package_manager: Arc<std::sync::RwLock<PackageManager>>,
-) -> ReframeSchema {
+) -> mt2mxSchema {
     let pm = package_manager.read().unwrap();
 
     // Build dynamic schema

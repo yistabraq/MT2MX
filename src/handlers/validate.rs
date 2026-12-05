@@ -1,4 +1,4 @@
-use axum::{Json, extract::State, http::StatusCode};
+use axum::{Extension, Json, extract::State, http::StatusCode};
 use dataflow_rs::engine::message::Message;
 use serde_json::Value;
 use std::sync::Arc;
@@ -10,7 +10,7 @@ use super::helpers::{
     resolve_package_id,
 };
 use super::types::{ValidationRequest, ValidationResponse};
-use crate::types::{AppState, ReframeError};
+use crate::types::{AppState, mt2mxError};
 
 /// Unified validation endpoint that handles both MT and MX validation
 #[utoipa::path(
@@ -26,6 +26,7 @@ use crate::types::{AppState, ReframeError};
 #[instrument(skip(state, request), fields(message_length = request.message.len()))]
 pub async fn validate(
     State(state): State<AppState>,
+    Extension(identity): Extension<crate::auth::Identity>,
     Json(request): Json<ValidationRequest>,
 ) -> Result<Json<ValidationResponse>, StatusCode> {
     let start_time = Instant::now();
@@ -41,19 +42,23 @@ pub async fn validate(
     // Prepare message for validation workflow
     let payload_value = Value::String(request.message.clone());
     let mut message = Message::new(Arc::new(payload_value));
+    crate::auth::add_client_to_message(&mut message, &identity.client_id);
 
     // Set metadata for workflow detection
     // Note: Package workflows are responsible for detecting message format
     // and setting message_type in metadata
     if let Some(metadata_obj) = message.metadata_mut().as_object_mut() {
-        // Add Reframe version
+        // Add mt2mx version
         metadata_obj.insert(
-            "reframe_version".to_string(),
+            "mt2mx_version".to_string(),
             env!("CARGO_PKG_VERSION").to_string().into(),
         );
 
         // Add package ID for custom fields
         metadata_obj.insert("package_id".to_string(), package_id.clone().into());
+
+        // Add client ID from identity
+        metadata_obj.insert("client_id".to_string(), identity.client_id.clone().into());
 
         // Merge user-provided metadata if present
         if let Some(user_metadata) = &request.metadata
@@ -94,7 +99,7 @@ pub async fn validate(
                     message_type: None,
                     errors: workflow_errors
                         .into_iter()
-                        .map(|e| ReframeError::transformation_error("VALIDATION_ERROR", e))
+                        .map(|e| mt2mxError::transformation_error("VALIDATION_ERROR", e))
                         .collect(),
                     warnings: Vec::new(),
                     debug_info: create_debug_info(request.debug, &message),
@@ -114,14 +119,14 @@ pub async fn validate(
                     .map(|s| s.to_string());
 
                 // Extract errors array
-                let errors: Vec<ReframeError> = output
+                let errors: Vec<mt2mxError> = output
                     .get("errors")
                     .and_then(|e| e.as_array())
                     .map(|arr| {
                         arr.iter()
                             .filter_map(|e| e.as_str())
                             .map(|msg| {
-                                ReframeError::transformation_error(
+                                mt2mxError::transformation_error(
                                     "VALIDATION_ERROR",
                                     msg.to_string(),
                                 )
@@ -165,7 +170,7 @@ pub async fn validate(
                     success: false,
                     package: package_id.clone(),
                     message_type: None,
-                    errors: vec![ReframeError::internal_error(
+                    errors: vec![mt2mxError::internal_error(
                         "Validation workflow did not produce output".to_string(),
                     )],
                     warnings: Vec::new(),
@@ -191,7 +196,7 @@ pub async fn validate(
                 success: false,
                 package: package_id.clone(),
                 message_type: None,
-                errors: vec![ReframeError::internal_error(e.to_string())],
+                errors: vec![mt2mxError::internal_error(e.to_string())],
                 warnings: Vec::new(),
                 debug_info: create_debug_info(request.debug, &message),
                 processing_time_ms: Some(start_time.elapsed().as_millis() as u64),

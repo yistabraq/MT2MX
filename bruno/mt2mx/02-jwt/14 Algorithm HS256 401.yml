@@ -1,0 +1,17 @@
+info:
+  name: 14 Algorithm HS256 (401)
+  type: http
+  seq: 14
+http:
+  method: POST
+  url: "{{baseUrl}}/api/transform"
+  headers:
+    - name: Authorization
+      value: "Bearer {{jwtHS256}}"
+  body:
+    type: json
+    data: '{"message":"invalid","validation":false}'
+  auth: inherit
+settings:
+  encodeUrl: true
+  timeout: 0
