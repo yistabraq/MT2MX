@@ -96,9 +96,9 @@ mt2mx is **not** specific to SWIFT or any particular standard. It's a general-pu
 
 - **Docker** (for containerized deployment) - Recommended
 - **Rust 1.89+** (for building from source)
-- **Internet connection** (for Docker to download workflow packages)
+- **Internet connection** (for Docker images and build dependencies)
 
-**Note**: When using Docker, workflow packages are downloaded automatically - no manual setup required!
+**Note**: Docker uses the bundled workflow package unless `PACKAGE_URL` is specified.
 
 ### Option 1: Docker (Recommended)
 
@@ -107,7 +107,7 @@ mt2mx is **not** specific to SWIFT or any particular standard. It's a general-pu
 git clone https://github.com/yistabraq/mt2mx.git
 cd mt2mx
 
-# 2. Run with docker-compose (downloads package automatically)
+# 2. Run with docker-compose
 docker-compose up -d
 
 # 3. Check health
@@ -117,7 +117,7 @@ curl http://localhost:3000/health
 open http://localhost:3000/swagger-ui
 ```
 
-**Note**: No need to clone workflow packages separately - they are downloaded automatically during the Docker build from GitHub releases.
+**Note**: No need to clone workflow packages separately; the bundled package is included in the Docker image.
 
 ### Option 2: From Source
 

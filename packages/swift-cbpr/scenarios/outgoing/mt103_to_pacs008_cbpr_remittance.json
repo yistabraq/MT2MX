@@ -76,7 +76,7 @@
                 "amount": {"var": "amount"}
             },
             "50K": {
-                "account": {"cat": ["/", {"fake": ["iban"]}]},
+                "account": {"fake": ["iban"]},
                 "name_and_address": [
                     {
                         "substr": [{"var": "sender_name"}, 0, 35]

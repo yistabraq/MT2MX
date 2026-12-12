@@ -43,15 +43,9 @@ jobs:
       - run: python -m pip install requests tabulate
       - name: Start services
         run: docker compose up -d --build --wait --wait-timeout 180
-      - name: Fetch scenario package
-        uses: actions/checkout@v4
-        with:
-          repository: yistabraq/mt2mx-package-swift-cbpr
-          ref: 2.1.4
-          path: .ci-package
       - name: Test MT103 scenarios
         run: |
-          python test/test_scenarios.py --package-path .ci-package -m MT103 --export
+          python test/test_scenarios.py --package-path packages/swift-cbpr -m MT103 --export
           jq -e '(.statistics.total // 0) > 0 and .statistics.generation_success == .statistics.total and .statistics.validation_success == .statistics.total and .statistics.transformation_success == .statistics.total' test/logs/test_results_*.json
       - name: Upload scenario results
         if: always()
@@ -98,5 +92,3 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          build-args: |
-            PACKAGE_URL=https://github.com/yistabraq/mt2mx-package-swift-cbpr/archive/refs/tags/2.1.4.zip

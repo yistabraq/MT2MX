@@ -299,3 +299,89 @@ pub async fn reload_engines(app_state: &AppState) -> Result<(), Box<dyn std::err
 
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use datafake_rs::DataGenerator;
+    use datalogic_rs::DataLogic;
+    use serde_json::{Value, json};
+
+    fn postcondition_result(task: usize, rule: usize, context: &Value) -> Value {
+        let workflow: Value = serde_json::from_str(include_str!(
+            "../packages/swift-cbpr/transform/outgoing/MT103/postcondition.json"
+        ))
+        .unwrap();
+        let logic = &workflow["tasks"][task]["function"]["input"]["rules"][rule]["logic"];
+        let engine = DataLogic::new();
+        engine
+            .evaluate_owned(&engine.compile(logic).unwrap(), context.clone())
+            .unwrap()
+    }
+
+    #[test]
+    fn mt103_postconditions_validate_mapped_context() {
+        let mut context = json!({
+            "data": {
+                "SwiftMT": {
+                    "user_header": {"unique_end_to_end_reference": "uetr"},
+                    "fields": {"72": {"information": ["/INS/EXAMPLE"]}}
+                },
+                "MxEnvelope": {
+                    "AppHdr": {"BizSvc": "swift.cbprplus.01", "MsgDefIdr": "pacs.008.001.08"},
+                    "Document": {"FIToFICstmrCdtTrf": {
+                        "GrpHdr": {
+                            "MsgId": "id", "CreDtTm": "date", "NbOfTxs": "1",
+                            "TtlIntrBkSttlmAmt": {"value": 100},
+                            "SttlmInf": {"SttlmMtd": "INDA"}
+                        },
+                        "CdtTrfTxInf": {
+                            "PmtId": {"UETR": "uetr"}, "IntrBkSttlmAmt": {"value": 100},
+                            "Dbtr": {"Nm": "debtor"}, "Cdtr": {"Nm": "creditor"},
+                            "DbtrAgt": {"FinInstnId": {"BICFI": "sender"}},
+                            "CdtrAgt": {"FinInstnId": {"BICFI": "receiver"}},
+                            "InstrForNxtAgt": [{"InstrInf": "other"}]
+                        }
+                    }}
+                }
+            }
+        });
+
+        for (task, count) in [(0, 3), (1, 4), (2, 3)] {
+            for rule in 0..count {
+                assert_eq!(postcondition_result(task, rule, &context), json!(true));
+            }
+        }
+
+        let transfer = &mut context["data"]["MxEnvelope"]["Document"]["FIToFICstmrCdtTrf"];
+        transfer["GrpHdr"].as_object_mut().unwrap().remove("MsgId");
+        transfer["GrpHdr"]["SttlmInf"]["InstgReimbAgt"] = json!({"BICFI": "agent"});
+        transfer["CdtTrfTxInf"]["PmtId"]["UETR"] = json!("different");
+        transfer["CdtTrfTxInf"]["InstrForNxtAgt"][0]["InstrInf"] = json!("/INS/EXAMPLE");
+        assert_eq!(postcondition_result(0, 0, &context), json!(false));
+        assert_eq!(postcondition_result(1, 0, &context), json!(false));
+        assert_eq!(postcondition_result(2, 1, &context), json!(false));
+        assert_eq!(postcondition_result(2, 2, &context), json!(false));
+        context["data"]["SwiftMT"]["fields"]["57D"] = json!({"name": "agent"});
+        assert_eq!(postcondition_result(3, 0, &context), json!(false));
+        context["data"]["SwiftMT"]["fields"]["23E"] = json!([{"instruction_code": "SDVA"}]);
+        assert_eq!(postcondition_result(3, 1, &context), json!(true));
+        context["data"]["SwiftMT"]["fields"]["23E"][0]["instruction_code"] = json!("PHOB");
+        assert_eq!(postcondition_result(3, 1, &context), json!(false));
+    }
+
+    #[test]
+    fn high_value_scenario_limits_generated_names() {
+        let mut scenario: Value = serde_json::from_str(include_str!(
+            "../packages/swift-cbpr/scenarios/outgoing/mt103_to_pacs008_cbpr_high_value.json"
+        ))
+        .unwrap();
+        scenario["variables"]["ordering_name"] = json!("A".repeat(50));
+        let generated = DataGenerator::from_value(scenario)
+            .unwrap()
+            .generate()
+            .unwrap();
+        let customer = &generated["fields"]["50K"];
+        assert_eq!(customer["name_and_address"][0], json!("A".repeat(35)));
+        assert!(!customer["account"].as_str().unwrap().starts_with('/'));
+    }
+}
