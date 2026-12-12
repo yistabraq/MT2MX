@@ -94,13 +94,13 @@
             },
             "33B": {"currency": {"var": "currency"}, "amount": {"var": "amount"}},
             "50K": {
-                "account": {"cat": ["/", {"var": "ordering_account"}]},
+                "account": {"var": "ordering_account"},
                 "name_and_address": [
-                    {"var": "ordering_name"},
+                    {"substr": [{"var": "ordering_name"}, 0, 35]},
                     {"cat": ["/LEI/", {"var": "ordering_lei"}]},
-                    {"fake": ["street_address"]},
+                    {"substr": [{"fake": ["street_address"]}, 0, 35]},
                     {
-                        "cat": [{"fake": ["city_name"]}, " ", {"fake": ["country_code"]}]
+                        "substr": [{"cat": [{"fake": ["city_name"]}, " ", {"fake": ["country_code"]}]}, 0, 35]
                     }
                 ]
             },

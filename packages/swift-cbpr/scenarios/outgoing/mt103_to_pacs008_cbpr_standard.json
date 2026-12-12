@@ -82,11 +82,11 @@
                 "amount": {"var": "amount"}
             },
             "50K": {
-                "account": {"cat": ["/", {"fake": ["iban"]}]},
+                "account": {"fake": ["iban"]},
                 "name_and_address": [
-                    {"var": "ordering_customer_name"},
+                    {"substr": [{"var": "ordering_customer_name"}, 0, 35]},
                     {"cat": ["/LEI/", {"var": "ordering_customer_lei"}]},
-                    {"var": "ordering_customer_address"},
+                    {"substr": [{"var": "ordering_customer_address"}, 0, 35]},
                     {"var": "ordering_customer_country"}
                 ]
             },
@@ -94,11 +94,11 @@
             "56A": {"bic": {"var": "intermediary_bic"}},
             "57A": {"bic": {"var": "account_with_bank_bic"}},
             "59": {
-                "account": {"cat": ["/", {"fake": ["iban"]}]},
+                "account": {"fake": ["iban"]},
                 "name_and_address": [
-                    {"var": "beneficiary_name"},
+                    {"substr": [{"var": "beneficiary_name"}, 0, 35]},
                     {"cat": ["/LEI/", {"var": "beneficiary_lei"}]},
-                    {"var": "beneficiary_address"},
+                    {"substr": [{"var": "beneficiary_address"}, 0, 35]},
                     {"var": "beneficiary_country"}
                 ]
             },

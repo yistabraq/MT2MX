@@ -302,6 +302,7 @@ pub async fn reload_engines(app_state: &AppState) -> Result<(), Box<dyn std::err
 
 #[cfg(test)]
 mod tests {
+    use datafake_rs::DataGenerator;
     use datalogic_rs::DataLogic;
     use serde_json::{Value, json};
 
@@ -362,5 +363,21 @@ mod tests {
         assert_eq!(postcondition_result(2, 2, &context), json!(false));
         context["data"]["SwiftMT"]["fields"]["57D"] = json!({"name": "agent"});
         assert_eq!(postcondition_result(3, 0, &context), json!(false));
+    }
+
+    #[test]
+    fn high_value_scenario_limits_generated_names() {
+        let mut scenario: Value = serde_json::from_str(include_str!(
+            "../packages/swift-cbpr/scenarios/outgoing/mt103_to_pacs008_cbpr_high_value.json"
+        ))
+        .unwrap();
+        scenario["variables"]["ordering_name"] = json!("A".repeat(50));
+        let generated = DataGenerator::from_value(scenario)
+            .unwrap()
+            .generate()
+            .unwrap();
+        let customer = &generated["fields"]["50K"];
+        assert_eq!(customer["name_and_address"][0], json!("A".repeat(35)));
+        assert!(!customer["account"].as_str().unwrap().starts_with('/'));
     }
 }
