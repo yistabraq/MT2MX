@@ -4,6 +4,7 @@ import argparse
 import json
 import requests
 import sys
+from api_client import api_headers
 
 def generate_sample(message_type, scenario=None, host="http://localhost:3000", debug=False, validation=False):
     """
@@ -19,33 +20,25 @@ def generate_sample(message_type, scenario=None, host="http://localhost:3000", d
     Returns:
         The generated message as a string
     """
-    url = f"{host}/generate/sample"
+    url = f"{host.rstrip('/')}/api/generate"
     
     payload = {
         "message_type": message_type,
-        "options": {
-            "debug": debug,
-            "validation": validation
-        }
+        "scenario": scenario or "standard",
+        "debug": debug,
     }
     
-    if scenario:
-        payload["config"] = {"scenario": scenario}
-    
     try:
-        response = requests.post(url, json=payload)
+        response = requests.post(url, json=payload, headers=api_headers(), timeout=30)
         response.raise_for_status()
         
         result = response.json()
         
-        if "error" in result:
-            print(f"Error: {result['error']}", file=sys.stderr)
+        if not result.get("success"):
+            print(f"Error: {json.dumps(result.get('errors', result), indent=2)}", file=sys.stderr)
             return None
         
-        # Check for message in different possible fields
-        if "message" in result:
-            return result["message"]
-        elif "result" in result:
+        if isinstance(result.get("result"), str):
             return result["result"]
         else:
             print(f"Unexpected response format: {json.dumps(result, indent=2)}", file=sys.stderr)
@@ -72,7 +65,7 @@ def main():
     parser.add_argument('-s', '--scenario', help='Scenario to use for generation (e.g., single_payment, bulk_payment)')
     parser.add_argument('-H', '--host', default='http://localhost:3000', help='API host URL (default: http://localhost:3000)')
     parser.add_argument('-d', '--debug', action='store_true', help='Enable debug output')
-    parser.add_argument('-v', '--validation', action='store_true', help='Enable validation')
+    parser.add_argument('-v', '--validation', action='store_true', help='Deprecated; generation validation is controlled by the package workflow')
     parser.add_argument('-o', '--output', help='Output file (default: stdout)')
     parser.add_argument('-p', '--pretty', action='store_true', help='Pretty print XML output')
     

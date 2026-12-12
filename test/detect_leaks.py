@@ -12,6 +12,7 @@ from scipy import stats
 import matplotlib.pyplot as plt
 import json
 import argparse
+from api_client import api_headers
 
 class LeakDetector:
     def __init__(self, base_url="http://localhost:3000"):
@@ -36,10 +37,11 @@ class LeakDetector:
         """Get sample messages from the generator API."""
         try:
             # Get MT103 sample
-            response = requests.post(f"{self.base_url}/generate/sample",
-                                   json={"message_type": "MT103", "config": {"scenario": "standard"}},
+            response = requests.post(f"{self.base_url}/api/generate",
+                                   json={"message_type": "MT103", "scenario": "standard"},
+                                   headers=api_headers(),
                                    timeout=5)
-            if response.status_code == 200:
+            if response.status_code == 200 and response.json().get("success"):
                 result = response.json()
                 self.mt_sample = result.get("result", result.get("message", ""))
                 print("✅ Got MT103 sample from generator")
@@ -47,10 +49,11 @@ class LeakDetector:
                 print("⚠️  Failed to get MT103 sample, using fallback")
                 
             # Get pacs.008 sample  
-            response = requests.post(f"{self.base_url}/generate/sample",
-                                   json={"message_type": "pacs.008", "config": {"scenario": "high_value"}},
+            response = requests.post(f"{self.base_url}/api/generate",
+                                   json={"message_type": "pacs.008", "scenario": "cbpr_standard"},
+                                   headers=api_headers(),
                                    timeout=5)
-            if response.status_code == 200:
+            if response.status_code == 200 and response.json().get("success"):
                 result = response.json()
                 self.mx_sample = result.get("result", result.get("message", ""))
                 print("✅ Got pacs.008 sample from generator")
@@ -139,25 +142,19 @@ BEN BENEFICIARY
             self.get_sample_messages()
             
         if request_type == "mt-to-mx":
-            url = f"{self.base_url}/transform/mt-to-mx"
-            payload = {
-                "message": self.mt_sample,
-                "options": {"debug": False}
-            }
+            url = f"{self.base_url}/api/transform"
+            payload = {"message": self.mt_sample, "validation": False}
         else:
-            url = f"{self.base_url}/transform/mx-to-mt"
-            payload = {
-                "message": self.mx_sample,
-                "options": {"debug": False}
-            }
+            url = f"{self.base_url}/api/transform"
+            payload = {"message": self.mx_sample, "validation": False}
         
         try:
-            response = requests.post(url, json=payload, timeout=5)
+            response = requests.post(url, json=payload, headers=api_headers(), timeout=30)
             if response.status_code != 200:
                 # Uncomment for debugging
                 # print(f"Request failed: {response.status_code} - {response.text[:200]}")
                 pass
-            return response.status_code == 200
+            return response.status_code == 200 and response.json().get("success", False)
         except Exception as e:
             # Uncomment for debugging
             # print(f"Request error: {e}")

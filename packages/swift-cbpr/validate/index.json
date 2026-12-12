@@ -1,0 +1,11 @@
+{
+    "description": "Workflow loading order for Message Validation",
+    "workflows": [
+        {
+            "path": "00-detect-format.json",
+            "description": "Detects message format (MT or MX) and sets direction"
+        },
+        {"path": "01-validate-mt.json", "description": "Validate SWIFT MT messages"},
+        {"path": "01-validate-mx.json", "description": "Validate ISO 20022 MX messages"}
+    ]
+}

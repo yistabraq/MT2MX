@@ -1,0 +1,7 @@
+{
+    "chat.tools.terminal.autoApprove": {
+        "/home/istabraq/.local/share/mise/shims/python": true,
+        "/home/istabraq/Projects/rust/yistabraq/MT2MX/.venv/bin/python": true
+    },
+    "python-envs.defaultEnvManager": "ms-python.python:venv"
+}

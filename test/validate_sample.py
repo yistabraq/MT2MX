@@ -4,6 +4,7 @@ import argparse
 import json
 import requests
 import sys
+from api_client import api_headers
 
 def generate_sample(message_type, scenario=None, host="http://localhost:3000", debug=False):
     """
@@ -18,33 +19,25 @@ def generate_sample(message_type, scenario=None, host="http://localhost:3000", d
     Returns:
         The generated message as a string
     """
-    url = f"{host}/generate/sample"
+    url = f"{host.rstrip('/')}/api/generate"
     
     payload = {
         "message_type": message_type,
-        "options": {
-            "debug": debug,
-            "validation": False
-        }
+        "scenario": scenario or "standard",
+        "debug": debug,
     }
     
-    if scenario:
-        payload["config"] = {"scenario": scenario}
-    
     try:
-        response = requests.post(url, json=payload)
+        response = requests.post(url, json=payload, headers=api_headers(), timeout=30)
         response.raise_for_status()
         
         result = response.json()
         
-        if "error" in result:
-            print(f"Error generating sample: {result['error']}", file=sys.stderr)
+        if not result.get("success"):
+            print(f"Error generating sample: {json.dumps(result.get('errors', result), indent=2)}", file=sys.stderr)
             return None
         
-        # Check for message in different possible fields
-        if "message" in result:
-            return result["message"]
-        elif "result" in result:
+        if isinstance(result.get("result"), str):
             return result["result"]
         else:
             print(f"Unexpected response format: {json.dumps(result, indent=2)}", file=sys.stderr)
@@ -82,40 +75,27 @@ def detect_message_type(message):
         # Default to MT if unclear
         return 'mt'
 
-def validate_message(message, message_type=None, host="http://localhost:3000", 
-                    business_validation=False, canonical=True, fail_fast=False):
+def validate_message(message, host="http://localhost:3000", debug=False):
     """
     Validate a SWIFT MT or ISO 20022 message using the mt2mx API
     
     Args:
         message: The message content to validate
-        message_type: 'mt' or 'mx', auto-detected if not provided
         host: The API host URL
-        business_validation: Enable business rule validation
-        canonical: Use canonical format for validation
-        fail_fast: Stop validation on first error
+        debug: Include workflow details in the response
     
     Returns:
         The validation response as a dictionary
     """
-    # Auto-detect message type if not provided
-    if not message_type:
-        message_type = detect_message_type(message)
-        print(f"Auto-detected message type: {message_type.upper()}", file=sys.stderr)
-    
-    url = f"{host}/validate/{message_type}"
+    url = f"{host.rstrip('/')}/api/validate"
     
     payload = {
         "message": message,
-        "options": {
-            "business_validation": business_validation,
-            "canonical": canonical,
-            "fail_fast": fail_fast
-        }
+        "debug": debug,
     }
     
     try:
-        response = requests.post(url, json=payload)
+        response = requests.post(url, json=payload, headers=api_headers(), timeout=30)
         response.raise_for_status()
         
         return response.json()
@@ -150,8 +130,8 @@ def format_validation_result(result):
     output = []
     
     # Check if validation passed or failed
-    if "valid" in result:
-        if result["valid"]:
+    if "success" in result:
+        if result["success"]:
             output.append("✅ VALIDATION PASSED")
         else:
             output.append("❌ VALIDATION FAILED")
@@ -201,9 +181,6 @@ def main():
     parser.add_argument('-s', '--scenario', help='Scenario to use for generation (e.g., single_payment, bulk_payment)')
     parser.add_argument('-H', '--host', default='http://localhost:3000', help='API host URL (default: http://localhost:3000)')
     parser.add_argument('-d', '--debug', action='store_true', help='Enable debug output for generation')
-    parser.add_argument('-b', '--business-validation', action='store_true', help='Enable business rule validation')
-    parser.add_argument('-nc', '--no-canonical', action='store_false', dest='canonical', help='Disable canonical format')
-    parser.add_argument('-f', '--fail-fast', action='store_true', help='Stop validation on first error')
     parser.add_argument('-j', '--json', action='store_true', help='Output raw JSON response')
     parser.add_argument('-v', '--verbose', action='store_true', help='Show generated message before validation')
     
@@ -226,16 +203,13 @@ def main():
     
     # Step 2: Auto-detect message type for validation
     message_type = detect_message_type(message)
-    print(f"Validating as {message_type.upper()} message...", file=sys.stderr)
+    print(f"Validating {message_type.upper()} message with the unified validation API...", file=sys.stderr)
     
     # Step 3: Validate the generated message
     result = validate_message(
         message=message,
-        message_type=message_type,
         host=args.host,
-        business_validation=args.business_validation,
-        canonical=args.canonical,
-        fail_fast=args.fail_fast
+        debug=args.debug,
     )
     
     if result:
@@ -247,7 +221,7 @@ def main():
             print(format_validation_result(result))
         
         # Return non-zero exit code if validation failed
-        if "valid" in result and not result["valid"]:
+        if "success" in result and not result["success"]:
             return 1
         return 0
     else:

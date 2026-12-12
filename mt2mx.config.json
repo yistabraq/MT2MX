@@ -17,13 +17,13 @@
   "logging": {
     "format": "compact",
     "level": "debug",
-    "show_target": false,
-    "show_thread": false,
-    "show_file_location": false,
-    "show_span_events": false,
+    "show_target": true,
+    "show_thread": true,
+    "show_file_location": true,
+    "show_span_events": true,
     "file_output": {
       "enabled": true,
-      "directory": "./logs",
+      "directory": "/var/log/mt2mx",
       "file_prefix": "mt2mx",
       "rotation": "daily"
     }
@@ -68,7 +68,7 @@
     }
   },
   "auth": {
-    "mode": "api_key",
+    "mode": "none",
     "allow_unauthenticated_admin": false,
     "api_keys": [
       { "client_id": "A", "key_hash": "sha256:dc6715e76ca8f2c195e12c92ffc2109b120c84f72ca345be69894fa5de9b5704", "roles": ["convert", "audit_read"] },

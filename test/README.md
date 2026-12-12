@@ -28,7 +28,7 @@ The mt2mx test suite provides comprehensive testing capabilities across three ke
 
 | Script | Purpose | Key Features |
 |--------|---------|--------------|
-| `test_scenarios.py` | End-to-end transformation testing | 8-step validation flow, roundtrip testing |
+| `test_scenarios.py` | End-to-end transformation testing | Scenario discovery, generation, validation, transformation |
 | `generate_sample.py` | Sample message generation | Support for MT and MX messages with scenarios |
 | `validate_sample.py` | Message validation testing | Combined generation and validation workflow |
 
@@ -37,31 +37,47 @@ The mt2mx test suite provides comprehensive testing capabilities across three ke
 | Script | Purpose | Key Features |
 |--------|---------|--------------|
 | `performance_test.py` | Comprehensive performance testing | Load, stress, spike, endurance tests |
-| `run_baseline_test.sh` | Full baseline test suite | Automated baseline metrics collection |
-| `quick_baseline_test.sh` | Quick performance check | Fast validation of key metrics |
+| `simple_benchmark.py` | Lightweight asynchronous benchmark | Throughput and latency at selected concurrency levels |
+| `detect_leaks.py` | Repeated-request memory analysis | Process RSS trend and optional plot |
 
 ## Installation
 
 ### Prerequisites
 
-- Python 3.6+ 
+- Python 3.9+
 - Rust and Cargo (for running mt2mx)
 - Unix-like environment (macOS/Linux)
 
 ### Python Dependencies
 
 ```bash
-# Required dependencies
-pip3 install requests tabulate
+# Functional tests and performance suite
+python3 -m pip install requests tabulate psutil numpy
 
-# Optional performance monitoring dependencies
-pip3 install psutil numpy  # For enhanced metrics
+# Additional dependencies for the lightweight benchmark
+python3 -m pip install aiohttp
+
+# Additional dependencies for memory analysis and plots
+python3 -m pip install scipy matplotlib
 
 # Optional for Apache Bench testing
 # macOS
 brew install ab
 # Ubuntu/Debian
 apt-get install apache2-utils
+```
+
+The transformation scenarios are supplied by an external workflow package; they are not included in this repository. Set the same package path for the server and test tools when running locally:
+
+```bash
+export MT2MX_PACKAGE_PATH=/path/to/mt2mx-package-swift-cbpr
+```
+
+When API authentication is enabled, configure one credential used by the scripts:
+
+```bash
+export MT2MX_API_KEY='your-api-key'
+# For JWT mode, use MT2MX_BEARER_TOKEN instead.
 ```
 
 ## Quick Start
@@ -77,51 +93,51 @@ RUST_LOG=info cargo run --release
 ### 2. Run Basic Tests
 
 ```bash
-# Functional test - validate MT103 transformation
+# Functional test - generate, validate and transform each matching scenario
 python3 test/test_scenarios.py -m MT103
 
 # Generate sample message
 python3 test/generate_sample.py MT103 -s standard
 
-# Quick performance check
-./test/quick_baseline_test.sh
+# Sequential baseline performance check
+python3 test/performance_test.py --baseline
 ```
 
 ## Functional Testing
 
 ### test_scenarios.py - Transformation Testing
 
-Implements an 8-step validation flow for comprehensive transformation testing:
+Runs these three operations for each matching scenario:
 
-1. **List scenarios** - Discovers applicable scenarios
-2. **Generate sample** - Creates test messages
-3. **Validate source** - Validates generated message
-4. **Transform** - Performs transformation
-5. **Extract result** - Extracts transformed data
-6. **Validate transformed** - Validates result
-7. **Reverse transform** - Tests roundtrip
-8. **Compare roundtrip** - Verifies consistency
+1. **Generate sample** - Creates a message from the selected scenario
+2. **Validate source** - Validates the generated message
+3. **Transform** - Transforms the message
+
+The test does not perform reverse transformation or roundtrip comparison.
 
 #### Usage Examples
 
 ```bash
 # List all available message types
-python3 test_scenarios.py --list-types
+python3 test/test_scenarios.py --list-types
 
 # Test specific message type
-python3 test_scenarios.py -m MT103
+python3 test/test_scenarios.py -m MT103
 
 # Test with specific scenarios
-python3 test_scenarios.py -m MT103 -s standard high_value
+python3 test/test_scenarios.py -m MT103 -s mt103_to_pacs008_cbpr_standard
 
 # Test with multiple samples per scenario
-python3 test_scenarios.py -m pacs.008 --sample-count 5
+python3 test/test_scenarios.py -m pacs.008 --sample-count 5
 
 # Enable debug output
-python3 test_scenarios.py -m MT202 --debug
+python3 test/test_scenarios.py -m MT202 --debug
 
 # Export results to JSON
-python3 test_scenarios.py -m camt.054 --export
+python3 test/test_scenarios.py -m camt.054 --export
+
+# Override a container-specific package path from mt2mx.config.json
+python3 test/test_scenarios.py --package-path /path/to/mt2mx-package-swift-cbpr -m MT103
 ```
 
 #### Command-line Options
@@ -136,6 +152,8 @@ python3 test_scenarios.py -m camt.054 --export
 | `--base-url` | `-u` | Base URL of service (default: http://localhost:3000) |
 | `--list-types` | `-l` | List all available message types |
 | `--list-scenarios` | | List scenarios for a message type |
+| `--config` | | Configuration file (default: repository `mt2mx.config.json`) |
+| `--package-path` | | Scenario package directory; overrides config and `MT2MX_PACKAGE_PATH` |
 
 ### generate_sample.py - Sample Generation
 
@@ -144,17 +162,18 @@ Generates sample SWIFT MT or ISO 20022 messages using the mt2mx API.
 #### Usage Examples
 
 ```bash
-# Generate MT103 with standard scenario
-python3 generate_sample.py MT103 -s standard
+# List package scenario IDs, then pass one to the generator
+python3 test/test_scenarios.py --list-scenarios -m MT103
+python3 test/generate_sample.py MT103 -s standard
 
 # Generate pacs.008 with pretty XML formatting
-python3 generate_sample.py pacs.008 -s cbpr_standard -p
+python3 test/generate_sample.py pacs.008 -s high_value -p
 
 # Save generated message to file
-python3 generate_sample.py camt.052 -o sample.xml
+python3 test/generate_sample.py camt.052 -s interim_report -o sample.xml
 
 # Generate with debug output
-python3 generate_sample.py MT202 -s correspondent -d
+python3 test/generate_sample.py MT202 -s correspondent -d
 ```
 
 #### Command-line Options
@@ -165,7 +184,7 @@ python3 generate_sample.py MT202 -s correspondent -d
 | `--scenario` | `-s` | Scenario to use for generation |
 | `--host` | `-H` | API host URL (default: http://localhost:3000) |
 | `--debug` | `-d` | Enable debug output |
-| `--validation` | `-v` | Enable validation |
+| `--validation` | `-v` | Deprecated; validation is controlled by the package workflow |
 | `--output` | `-o` | Output file (default: stdout) |
 | `--pretty` | `-p` | Pretty print XML output |
 
@@ -177,16 +196,16 @@ Combines generation and validation in a single workflow.
 
 ```bash
 # Generate and validate MT101
-python3 validate_sample.py MT101 -s single_payment
+python3 test/validate_sample.py MT101 -s single_payment
 
 # Validate with business rules
-python3 validate_sample.py pacs.008 -s cbpr_standard -b
+python3 test/validate_sample.py pacs.008 -s cbpr_standard
 
 # Verbose mode with generated message display
-python3 validate_sample.py MT103 -s standard -v
+python3 test/validate_sample.py MT103 -s standard -v
 
 # Full validation with all options
-python3 validate_sample.py camt.052 -s cbpr -v -b -f
+python3 test/validate_sample.py camt.052 -s cbpr -v
 ```
 
 #### Command-line Options
@@ -197,9 +216,6 @@ python3 validate_sample.py camt.052 -s cbpr -v -b -f
 | `--scenario` | `-s` | Scenario to use |
 | `--host` | `-H` | API host URL |
 | `--debug` | `-d` | Enable debug output |
-| `--business-validation` | `-b` | Enable business rules |
-| `--no-canonical` | `-nc` | Disable canonical format |
-| `--fail-fast` | `-f` | Stop on first error |
 | `--json` | `-j` | Output raw JSON response |
 | `--verbose` | `-v` | Show generated message |
 
@@ -207,7 +223,7 @@ python3 validate_sample.py camt.052 -s cbpr -v -b -f
 
 ### performance_test.py - Comprehensive Performance Testing
 
-Advanced performance testing framework designed to measure and validate vertical scaling improvements as documented in `scaling.md`.
+Performance tests measure throughput, latency, request failures and process resources. Compare runs made with the same host, package, build mode and request profile; the suite does not enforce universal thresholds.
 
 #### Key Metrics Measured
 
@@ -293,68 +309,29 @@ python3 test/performance_test.py --compare baseline.json optimized.json
 python3 test/performance_test.py --test stress --html-report
 ```
 
-### Automated Performance Test Scripts
-
-#### run_baseline_test.sh
-Comprehensive baseline test suite that runs multiple test scenarios and saves results.
+#### Lightweight Benchmark and Memory Analysis
 
 ```bash
-./test/run_baseline_test.sh
+python3 test/simple_benchmark.py
+python3 test/detect_leaks.py --samples 50 --requests-per-sample 20
 ```
 
-Runs:
-1. Single-threaded baseline (100 requests)
-2. Low concurrency (10 connections, 500 requests)
-3. Medium concurrency (50 connections, 1000 requests)
-4. High concurrency (100 connections, 1000 requests)
-5. Stress test (up to 100 connections)
+Set `MT2MX_URL` to change the server URL for `simple_benchmark.py`. The memory analysis script requires `psutil`, `numpy`, `scipy`, and `matplotlib`; use `--plot` to save a chart.
 
-#### quick_baseline_test.sh
-Fast performance check for quick validation.
+### Interpreting Results
 
-```bash
-./test/quick_baseline_test.sh
-```
-
-Runs:
-1. Single-threaded baseline (100 requests)
-2. Low concurrency (10 connections, 100 requests)
-3. Medium concurrency (50 connections, 200 requests)
-
-### Expected Performance Metrics
-
-#### Current Architecture (Mutex-based)
-- **Throughput**: ~50-100 req/s
-- **CPU Usage**: 10-15% (single core on multi-core machine)
-- **P99 Latency**: 500ms-2s under load
-- **Concurrency**: 1 request at a time
-
-#### After Optimization (Target)
-- **Throughput**: ~2,000-5,000 req/s (20-50x improvement)
-- **CPU Usage**: 70-90% (all cores utilized)
-- **P99 Latency**: 50-200ms under load
-- **Concurrency**: 64+ simultaneous requests
-
-### Success Criteria Validation
-
-The performance tests validate the following criteria from `scaling.md`:
-
-- [ ] 10x throughput improvement
-- [ ] >70% CPU utilization under load
-- [ ] P99 latency <200ms at 80% capacity
-- [ ] Zero request drops under normal load
-- [ ] Graceful degradation under overload
+Treat the output as measurements rather than pass/fail performance targets. Compare runs using the same message package, machine, build mode and request profile.
 
 ## Test Result Formats
 
 ### Functional Test Results
 
 ```
-+----------------+----------+----------+-------------+-------------+-------------+--------------+
-| Message Type   | Scenario | Sample   | Generator   | Validator   | Transform   | Round Trip   |
-+================+==========+==========+=============+=============+=============+==============+
-| MT103          | standard | 1        | ✅          | ✅          | ✅          | ✅           |
-+----------------+----------+----------+-------------+-------------+-------------+--------------+
++--------------+----------+--------+-----------+-----------+-----------+--------+
+| Message Type | Scenario | Sample | Generator | Validator | Transform | Errors |
++==============+==========+========+===========+===========+===========+========+
+| MT103        | standard | 1      | ✅        | ✅        | ✅        |        |
++--------------+----------+--------+-----------+-----------+-----------+--------+
 ```
 
 ### Performance Test Results
@@ -392,53 +369,13 @@ Performance Test Results: Load Test (c=50)
 
 ## CI/CD Integration
 
-### GitHub Actions Example
+### GitHub Actions
 
-```yaml
-name: mt2mx Tests
-on: [push, pull_request]
+The [CI/CD workflow](../.github/workflows/ci-cd.yml) runs on pushes, pull requests and manual dispatch. It runs Rust unit tests, Python test-tool unit tests and MT103 functional scenarios against the Docker Compose services. The functional test uses version `2.1.4` of the external workflow package, requires every generation, validation and transformation to succeed, and uploads its JSON results as an artifact. Service logs are displayed when the job fails.
 
-jobs:
-  functional-tests:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v2
-      - name: Build mt2mx
-        run: cargo build --release
-      - name: Start mt2mx
-        run: |
-          RUST_LOG=info cargo run --release &
-          sleep 5
-      - name: Run functional tests
-        run: |
-          python3 test/test_scenarios.py -m MT103 --export
-      - name: Upload results
-        uses: actions/upload-artifact@v2
-        with:
-          name: test-results
-          path: test/logs/*.json
+A push of a `v*` tag also publishes the Docker image to `ghcr.io/<owner>/<repository>` after all tests pass, using the tag and `latest`. Publishing uses GitHub's `GITHUB_TOKEN` with package write permission; repository or organization Actions settings must permit package publication. Package visibility is managed in GitHub Packages. Performance benchmarks remain manual because their results depend on the execution environment.
 
-  performance-tests:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v2
-      - name: Build mt2mx
-        run: cargo build --release
-      - name: Run performance baseline
-        run: |
-          RUST_LOG=info cargo run --release &
-          sleep 5
-          python3 test/performance_test.py --baseline --save baseline.json
-      - name: Check performance criteria
-        run: |
-          python3 -c "
-          import json
-          with open('baseline.json') as f:
-              data = json.load(f)
-              assert data['throughput_rps'] > 50, 'Throughput too low'
-              assert data['latency_p99_ms'] < 2000, 'Latency too high'
-          "
-```
+When changing the package version, update both the Compose build argument and the package references in the CI/CD workflow. The functional tests use the authentication settings in the checked-in configuration; configure credentials in the workflow if authentication is enabled.
 
 ### Exit Codes
 
@@ -454,11 +391,11 @@ test/
 ├── generate_sample.py           # Sample message generator
 ├── validate_sample.py           # Validation testing
 ├── performance_test.py          # Performance testing framework
-├── run_baseline_test.sh         # Full baseline test suite
-├── quick_baseline_test.sh       # Quick performance check
-├── results/                     # Test results (created automatically)
-│   └── baseline_*/              # Timestamped test results
-└── logs/                        # Functional test logs
+├── simple_benchmark.py          # Lightweight asynchronous benchmark
+├── detect_leaks.py              # Memory growth analysis
+├── api_client.py                # Shared authentication headers
+├── test_suite_tests.py          # Unit tests for local scenario discovery
+└── logs/                        # Functional test logs and exports
     └── test_results_*.json      # Timestamped test results
 ```
 
@@ -469,7 +406,7 @@ test/
 #### 1. Module Import Errors
 ```bash
 # Install required Python packages
-pip3 install requests tabulate
+python3 -m pip install requests tabulate
 
 # Optional for enhanced monitoring
 pip3 install psutil numpy
@@ -480,16 +417,27 @@ pip3 install psutil numpy
 - Check correct port: `lsof -i :3000`
 - Use `--url` flag for different server location
 
-#### 3. Low Performance Metrics
+#### 3. No Scenarios Found
+- The external workflow package is not included in this repository.
+- Check that the selected package contains `scenarios/index.json`.
+- Set `MT2MX_PACKAGE_PATH` or pass `--package-path` to `test_scenarios.py`.
+- Ensure the server is using the same package path.
+
+#### 4. Authentication Failed
+- Set `MT2MX_API_KEY` when the service uses API-key authentication.
+- Set `MT2MX_BEARER_TOKEN` when the service uses JWT authentication.
+- Configure only one credential variable at a time.
+
+#### 5. Low Performance Metrics
 - Ensure using release build: `cargo build --release`
 - Check system resources: `top` or `htop`
 - Verify no other processes consuming CPU
 
-#### 4. CPU/Memory Showing 0
+#### 6. CPU/Memory Showing 0
 - Install psutil for accurate metrics: `pip3 install psutil`
 - Script has fallback methods but psutil is recommended
 
-#### 5. Apache Bench Not Found
+#### 7. Apache Bench Not Found
 ```bash
 # macOS
 brew install ab
@@ -504,10 +452,10 @@ Enable debug output for detailed troubleshooting:
 
 ```bash
 # Functional tests
-python3 test_scenarios.py -m MT103 --debug
+python3 test/test_scenarios.py -m MT103 --debug
 
 # Performance tests
-python3 performance_test.py --test load --debug
+python3 test/performance_test.py --test load --debug
 ```
 
 ### Performance Monitoring

@@ -6,48 +6,45 @@ Simple benchmark to test mt2mx performance with different configurations
 import asyncio
 import aiohttp
 import time
-import sys
-import json
+from api_client import api_headers
 
 async def make_request(session, url, data):
     """Make a single request and return latency"""
     start = time.perf_counter()
     try:
         async with session.post(url, json=data) as resp:
-            await resp.text()
-            return time.perf_counter() - start, resp.status == 200
+            result = await resp.json(content_type=None)
+            return time.perf_counter() - start, resp.status == 200 and result.get("success", False)
     except:
         return time.perf_counter() - start, False
 
 async def get_sample_message(session):
     """Get a sample MT103 message from the generator API"""
     import os
-    base_url = os.environ.get('mt2mx_URL', 'http://localhost:3000')
+    base_url = os.environ.get('MT2MX_URL', 'http://localhost:3000')
     try:
-        async with session.post(f"{base_url}/generate/sample",
-                                json={"message_type": "MT103", "config": {"scenario": "standard"}}) as resp:
+        async with session.post(f"{base_url}/api/generate",
+                                json={"message_type": "MT103", "scenario": "standard"}) as resp:
             if resp.status == 200:
                 result = await resp.json()
-                return {
-                    "message": result.get("result", result.get("message", "")),
-                    "options": {"validation": False}
-                }
+                if result.get("success") and result.get("result"):
+                    return {"message": result["result"], "validation": False}
     except:
         pass
     
     # Fallback message
     return {
         "message": "{1:F01BANKBEBBAXXX0237205215}{2:O103080907BANKFRPPAXXX02372052150809070917N}{3:{108:ILOVESEPA}}{4:\n:20:REF12345678901234\n:23B:CRED\n:32A:240101EUR1000,00\n:50K:/12345678901234567890\nJOHN DOE\n123 MAIN STREET\nANYTOWN\n:59:/98765432109876543210\nJANE SMITH\n456 PARK AVENUE\nOTHERCITY\n:71A:SHA\n-}",
-        "options": {"validation": False}
+        "validation": False
     }
 
 async def run_test(num_requests=100, concurrent=8):
     """Run a simple performance test"""
     import os
-    base_url = os.environ.get('mt2mx_URL', 'http://localhost:3000')
-    url = f"{base_url}/transform/mt-to-mx"
+    base_url = os.environ.get('MT2MX_URL', 'http://localhost:3000')
+    url = f"{base_url}/api/transform"
     
-    async with aiohttp.ClientSession() as session:
+    async with aiohttp.ClientSession(headers=api_headers()) as session:
         # Get sample message
         print("Getting sample message...")
         data = await get_sample_message(session)
@@ -60,7 +57,6 @@ async def run_test(num_requests=100, concurrent=8):
         print(f"Running {num_requests} requests with {concurrent} concurrent tasks...")
         start_time = time.perf_counter()
         
-        tasks = []
         latencies = []
         successes = 0
         
@@ -126,16 +122,16 @@ async def main():
     
     # Check if server is running
     import os
-    base_url = os.environ.get('mt2mx_URL', 'http://localhost:3000')
+    base_url = os.environ.get('MT2MX_URL', 'http://localhost:3000')
     try:
-        async with aiohttp.ClientSession() as session:
+        async with aiohttp.ClientSession(headers=api_headers()) as session:
             async with session.get(f"{base_url}/health") as resp:
                 if resp.status != 200:
                     print(f"Server at {base_url} is not running!")
                     return
                 health = await resp.json()
                 print(f"Server at {base_url} is running: {health['engines']}")
-                print(f"Environment: mt2mx_URL={base_url}\n")
+                print(f"Environment: MT2MX_URL={base_url}\n")
     except Exception as e:
         print(f"Cannot connect to server at {base_url}!")
         print(f"Error: {e}")

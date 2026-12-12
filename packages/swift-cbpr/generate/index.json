@@ -1,0 +1,7 @@
+{
+    "description": "Workflow loading order Sample Generation",
+    "workflows": [
+        {"path": "generate-mt.json", "description": "Generate samples for MT message"},
+        {"path": "generate-mx.json", "description": "Generate samples for MX message"}
+    ]
+}

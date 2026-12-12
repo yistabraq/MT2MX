@@ -1,0 +1,102 @@
+name: CI and CD
+
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rust-tests:
+    name: Rust tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --locked
+
+  python-tests:
+    name: Python test tools
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install requests tabulate
+      - run: python -m unittest discover -s test -p 'test_suite_tests.py' -v
+
+  functional-tests:
+    name: Docker functional tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install requests tabulate
+      - name: Start services
+        run: docker compose up -d --build --wait --wait-timeout 180
+      - name: Fetch scenario package
+        uses: actions/checkout@v4
+        with:
+          repository: yistabraq/mt2mx-package-swift-cbpr
+          ref: 2.1.4
+          path: .ci-package
+      - name: Test MT103 scenarios
+        run: |
+          python test/test_scenarios.py --package-path .ci-package -m MT103 --export
+          jq -e '(.statistics.total // 0) > 0 and .statistics.generation_success == .statistics.total and .statistics.validation_success == .statistics.total and .statistics.transformation_success == .statistics.total' test/logs/test_results_*.json
+      - name: Upload scenario results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: functional-test-results
+          path: test/logs/test_results_*.json
+          if-no-files-found: warn
+      - name: Show service logs on failure
+        if: failure()
+        run: docker compose logs --no-color
+      - name: Stop services
+        if: always()
+        run: docker compose down
+
+  publish-image:
+    name: Publish image to GHCR
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: [rust-tests, python-tests, functional-tests]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set image name
+        id: image
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/metadata-action@v5
+        id: meta
+        with:
+          images: ${{ steps.image.outputs.name }}
+          tags: |
+            type=ref,event=tag
+            type=raw,value=latest
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            PACKAGE_URL=https://github.com/yistabraq/mt2mx-package-swift-cbpr/archive/refs/tags/2.1.4.zip

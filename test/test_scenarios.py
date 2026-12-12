@@ -13,6 +13,7 @@ import requests
 import argparse
 import sys
 import time
+import os
 from datetime import datetime
 from pathlib import Path
 from typing import List, Dict, Any, Optional, Tuple
@@ -20,6 +21,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from enum import Enum
 from tabulate import tabulate
+from api_client import api_headers
 
 
 # ==================== Configuration ====================
@@ -85,6 +87,7 @@ class mt2mxAPIClient:
         self.endpoints = endpoints
         self.debug = debug
         self.session = requests.Session()
+        self.session.headers.update(api_headers())
     
     def _log_debug(self, message: str):
         """Log debug message if debug mode is enabled"""
@@ -206,36 +209,53 @@ class mt2mxAPIClient:
 class ScenarioManager:
     """Manages scenario discovery and loading from packages"""
 
-    def __init__(self, config_path: Path = None):
-        if config_path is None:
-            config_path = Path("mt2mx.config.json")
+    def __init__(self, config_path: Optional[Path] = None,
+                 package_path: Optional[str] = None):
+        repo_root = Path(__file__).resolve().parent.parent
+        config_path = config_path or repo_root / "mt2mx.config.json"
+        if not config_path.is_absolute():
+            config_path = Path.cwd() / config_path
 
         self.packages = []
         self.index_paths = []
+        configured_paths = []
+
+        package_override = package_path or os.environ.get("MT2MX_PACKAGE_PATH")
+        if package_override:
+            configured_paths.append(Path(package_override))
 
         # Load packages from config
-        if config_path.exists():
+        if not package_override and config_path.exists():
             try:
                 with open(config_path, 'r') as f:
                     config = json.load(f)
                     for pkg in config.get("packages", []):
                         if pkg.get("enabled", True):
                             pkg_path = Path(pkg["path"])
-                            scenarios_path = pkg_path / "scenarios" / "index.json"
-                            if scenarios_path.exists():
-                                self.packages.append(pkg_path)
-                                self.index_paths.append(scenarios_path)
+                            if not pkg_path.is_absolute():
+                                pkg_path = config_path.parent / pkg_path
+                            configured_paths.append(pkg_path)
             except Exception as e:
                 print(f"Warning: Failed to load config: {e}")
 
-        # If no packages loaded, try default paths
+        if not package_override:
+            configured_paths.extend([
+                repo_root.parent / "mt2mx-package-swift-cbpr",
+                repo_root / "scenarios",
+            ])
+
+        checked_paths = []
+        for pkg_path in configured_paths:
+            pkg_path = pkg_path.expanduser().resolve()
+            scenarios_path = (pkg_path / "scenarios" / "index.json"
+                              if pkg_path.name != "scenarios" else pkg_path / "index.json")
+            checked_paths.append(str(scenarios_path))
+            if scenarios_path.is_file() and scenarios_path not in self.index_paths:
+                self.packages.append(pkg_path)
+                self.index_paths.append(scenarios_path)
+
         if not self.index_paths:
-            for default_path in ["../mt2mx-package-swift-cbpr/scenarios/index.json",
-                                "scenarios/index.json"]:
-                p = Path(default_path)
-                if p.exists():
-                    self.index_paths.append(p)
-                    break
+            print("Warning: No scenario index found. Checked: " + ", ".join(checked_paths))
     
     def discover_message_types(self) -> Dict[str, List[str]]:
         """Discover all available message types from all package scenarios"""
@@ -317,8 +337,6 @@ class ScenarioTester:
         self.scenarios = scenario_manager
         self.statistics = defaultdict(int)
     
-    # Removed roundtrip testing methods
-    
     def test_scenario(self, message_type: str, scenario_info: Dict[str, str]) -> TestResult:
         """Test a single scenario following the simplified 3-step validation flow"""
         result = TestResult(
@@ -329,8 +347,7 @@ class ScenarioTester:
         
         # Step 1: Generate sample message using Sample Generator API with message type and scenario
         scenario_id = scenario_info["id"]
-        format_type = "MT" if message_type.upper().startswith("MT") else "MX"
-        message = self.api.generate_sample(message_type, scenario_id)
+        message = self.api.generate_sample(message_type, scenario_id, debug=self.api.debug)
         
         if not message:
             result.errors.append("Generation failed")
@@ -346,7 +363,7 @@ class ScenarioTester:
         self.statistics["generation_success"] += 1
         
         # Step 2: Validate the generated message structure using unified validation API
-        is_valid, errors = self.api.validate(message, debug=True)
+        is_valid, errors = self.api.validate(message, debug=self.api.debug)
 
         if is_valid:
             result.validation = TestStatus.SUCCESS
@@ -360,7 +377,7 @@ class ScenarioTester:
             return result
 
         # Step 3: Transform the message using unified Transformation API
-        transformed = self.api.transform(message, debug=False)
+        transformed = self.api.transform(message, debug=self.api.debug)
         if transformed:
             result.transformation = TestStatus.SUCCESS
             self.statistics["transformation_success"] += 1
@@ -505,7 +522,7 @@ class ResultsReporter:
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
             filename = f"test_results_{timestamp}.json"
         
-        log_dir = Path("logs")
+        log_dir = Path(__file__).resolve().parent / "logs"
         log_dir.mkdir(parents=True, exist_ok=True)
         filepath = log_dir / filename
         
@@ -538,6 +555,8 @@ def main():
     parser.add_argument("--debug", "-d", action="store_true", help="Enable debug output")
     parser.add_argument("--export", "-e", action="store_true", help="Export results to JSON")
     parser.add_argument("--base-url", "-u", default="http://localhost:3000", help="API base URL")
+    parser.add_argument("--config", type=Path, help="Configuration file (default: repository mt2mx.config.json)")
+    parser.add_argument("--package-path", help="Scenario package directory (overrides config and MT2MX_PACKAGE_PATH)")
     parser.add_argument("--list-types", "-l", action="store_true", help="List message types")
     parser.add_argument("--list-scenarios", action="store_true", help="List scenarios for type")
     
@@ -546,7 +565,7 @@ def main():
     # Initialize components
     endpoints = APIEndpoints(base_url=args.base_url)
     api_client = mt2mxAPIClient(endpoints, debug=args.debug)
-    scenario_manager = ScenarioManager()
+    scenario_manager = ScenarioManager(args.config, args.package_path)
     tester = ScenarioTester(api_client, scenario_manager)
     
     # Handle listing operations
@@ -567,7 +586,7 @@ def main():
                 print(f"  {mx_type}")
         
         print(f"\nTotal: {len(types['MT'])} MT types, {len(types['MX'])} MX types")
-        sys.exit(0)
+        sys.exit(0 if scenario_manager.index_paths else 1)
     
     if args.list_scenarios:
         if not args.message_type:
@@ -585,7 +604,7 @@ def main():
             print("\nUse the scenario ID with --scenario option")
         else:
             print(f"No scenarios found for {args.message_type}")
-        sys.exit(0)
+        sys.exit(0 if scenario_manager.index_paths else 1)
     
     # Determine what to test
     message_types_to_test = []
@@ -620,7 +639,8 @@ def main():
         ResultsReporter.export_results(all_results, tester.statistics, args.base_url)
     
     # Exit with appropriate code
-    success_rate = tester.statistics.get("validation_success", 0) / max(tester.statistics.get("total", 1), 1)
+    total_tests = tester.statistics.get("total", 0)
+    success_rate = tester.statistics.get("transformation_success", 0) / max(total_tests, 1)
     sys.exit(0 if success_rate >= 0.95 else 1)
 
 

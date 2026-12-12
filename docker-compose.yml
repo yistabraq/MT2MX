@@ -34,8 +34,8 @@ services:
     ports:
       - "3000:3000"
     volumes:
-      # Mount logs directory
-      - ./logs:/var/log/mt2mx
+      # Persist logs with the image's appuser ownership
+      - mt2mx-logs:/var/log/mt2mx
     environment:
       - RUST_LOG=info
       - TOKIO_WORKER_THREADS=8
@@ -80,3 +80,4 @@ networks:
 
 volumes:
   mongodb-data:
+  mt2mx-logs:

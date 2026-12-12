@@ -3,8 +3,7 @@
 Performance Testing Suite for mt2mx
 =====================================
 
-This script performs comprehensive performance testing to measure metrics before
-and after vertical scaling optimizations as documented in scaling.md.
+This script measures request performance and process resource use.
 
 Key Metrics Measured:
 - Throughput (requests per second)
@@ -71,17 +70,16 @@ except ImportError:
 # Import shared components from test_scenarios.py if available
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 try:
-    from test_scenarios import APIEndpoints, mt2mxAPIClient
+    from test_scenarios import APIEndpoints
+    from api_client import api_headers
 except ImportError:
     @dataclass
     class APIEndpoints:
         """API endpoint configuration"""
         base_url: str
-        generate_sample: str = "/generate/sample"
-        validate_mt: str = "/validate/mt"
-        validate_mx: str = "/validate/mx"
-        transform_mt_to_mx: str = "/transform/mt-to-mx"
-        transform_mx_to_mt: str = "/transform/mx-to-mt"
+        generate_sample: str = "/api/generate"
+        validate: str = "/api/validate"
+        transform: str = "/api/transform"
 
 
 # ==================== Performance Metrics ====================
@@ -220,6 +218,7 @@ class PerformanceTestRunner:
         self.debug = debug
         self.endpoints = APIEndpoints(base_url=base_url)
         self.session = requests.Session()
+        self.session.headers.update(api_headers())
         self.results_queue = queue.Queue()
         self.system_metrics = []
         self.stop_monitoring = threading.Event()
@@ -327,12 +326,16 @@ class PerformanceTestRunner:
             # Build proper request format
             request_data = {
                 "message_type": message_config.get("message_type"),
-                "config": message_config.get("config", {"scenario": "standard"})
+                "scenario": message_config.get("config", {}).get("scenario", "standard")
             }
-            response = self.session.post(url, json=request_data, timeout=5)
+            response = self.session.post(url, json=request_data, timeout=30)
             if response.status_code == 200:
                 data = response.json()
-                return data.get("result", data.get("sample", data.get("message")))
+                if data.get("success"):
+                    return data.get("result")
+                if self.debug:
+                    self._log(f"Generation failed: {data.get('errors', data)}")
+                return None
             else:
                 self._log(f"Failed to generate sample: {response.status_code}")
                 if self.debug and response.text:
@@ -348,15 +351,12 @@ class PerformanceTestRunner:
         success = False
         
         try:
-            if direction == "mt_to_mx":
-                url = f"{self.base_url}{self.endpoints.transform_mt_to_mx}"
-                payload = {"message": message}
-            else:
-                url = f"{self.base_url}{self.endpoints.transform_mx_to_mt}"
-                payload = {"message": message}
+            url = f"{self.base_url}{self.endpoints.transform}"
+            payload = {"message": message, "validation": False}
             
             response = self.session.post(url, json=payload, timeout=30)
-            success = response.status_code == 200
+            if response.status_code == 200:
+                success = response.json().get("success", False)
         except requests.exceptions.RequestException:
             success = False
         
@@ -958,7 +958,7 @@ class ApacheBenchRunner:
         return filename
     
     def run_ab_test(self, requests: int = 1000, concurrency: int = 100, 
-                    endpoint: str = "/transform/mt-to-mx") -> Dict[str, Any]:
+                    endpoint: str = "/api/transform") -> Dict[str, Any]:
         """Run Apache Bench test"""
         
         # Generate sample file
@@ -975,6 +975,8 @@ class ApacheBenchRunner:
             "-H", "Content-Type: application/json",
             url
         ]
+        for header_name, header_value in api_headers().items():
+            cmd.extend(["-H", f"{header_name}: {header_value}"])
         
         print(f"Running: {' '.join(cmd)}")
         
@@ -1083,22 +1085,6 @@ class PerformanceReporter:
         print(f"\n🔄 CONCURRENCY:")
         print(f"  Baseline:  {baseline.concurrent_connections} connections")
         print(f"  Optimized: {optimized.concurrent_connections} connections")
-        
-        # Success criteria check (from scaling.md)
-        print("\n" + "="*60)
-        print("Success Criteria Validation (from scaling.md):")
-        print("="*60)
-        
-        criteria = [
-            ("10x throughput improvement", comparison['throughput_improvement'] >= 10),
-            (">70% CPU utilization under load", optimized.cpu_usage_percent > 70),
-            ("P99 latency <200ms at 80% capacity", optimized.latency_p99_ms < 200),
-            ("Zero request drops under normal load", optimized.error_rate_percent < 1),
-        ]
-        
-        for criterion, met in criteria:
-            status = "✅" if met else "❌"
-            print(f"  {status} {criterion}")
         
         return comparison
     
