@@ -363,6 +363,10 @@ mod tests {
         assert_eq!(postcondition_result(2, 2, &context), json!(false));
         context["data"]["SwiftMT"]["fields"]["57D"] = json!({"name": "agent"});
         assert_eq!(postcondition_result(3, 0, &context), json!(false));
+        context["data"]["SwiftMT"]["fields"]["23E"] = json!([{"instruction_code": "SDVA"}]);
+        assert_eq!(postcondition_result(3, 1, &context), json!(true));
+        context["data"]["SwiftMT"]["fields"]["23E"][0]["instruction_code"] = json!("PHOB");
+        assert_eq!(postcondition_result(3, 1, &context), json!(false));
     }
 
     #[test]

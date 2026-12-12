@@ -221,7 +221,7 @@
                                         {"var": "data.SwiftMT.fields.23E"},
                                         {
                                             "in": [
-                                                {"var": "code"},
+                                                {"var": "instruction_code"},
                                                 ["CORT", "INTC", "SDVA", "REPA"]
                                             ]
                                         }
