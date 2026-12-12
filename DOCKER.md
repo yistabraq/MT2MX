@@ -5,7 +5,7 @@ Complete guide for running mt2mx in Docker with the package-based architecture.
 ## Quick Start
 
 ```bash
-# Build and run with docker-compose (downloads package automatically)
+# Build and run with docker-compose
 docker-compose up -d
 
 # View logs
@@ -22,12 +22,12 @@ docker-compose down
 
 The Docker setup for mt2mx v3.1.1 uses a **package-based architecture** where:
 - The mt2mx application binary is built into the container
-- Workflow packages are **downloaded during build** from a configurable URL
+- The bundled workflow package is included during build, or replaced using a configurable URL
 - Configuration is **baked into the image** with Docker-appropriate paths
 - Logs are persisted to a mounted volume
 
 This approach allows you to:
-- No need to clone packages locally - they're downloaded automatically
+- No need to clone packages separately
 - Configure package versions via URL (e.g., GitHub releases)
 - Switch between different package versions by changing the URL
 - Deploy to environments without local package dependencies
@@ -40,7 +40,7 @@ This approach allows you to:
 Multi-stage build that creates a minimal runtime image:
 - **Builder stage**: Compiles mt2mx with Rust 1.89
 - **Runtime stage**: Debian slim with only necessary dependencies
-- **Package Download**: Downloads and extracts workflow package from URL during build
+- **Package**: Includes the bundled workflow package or downloads one from a URL
 - **Configuration**: Bakes mt2mx.config.json into the image
 
 ### docker-compose.yml
@@ -57,7 +57,7 @@ Excludes unnecessary files from the Docker build context:
 - Documentation and markdown files
 - Build artifacts (target/)
 - IDE and editor files
-- Old workflows/ and scenarios/ directories (now downloaded during build)
+- Old top-level workflows/ and scenarios/ directories
 - Environment files (.env)
 
 ### .env.example
@@ -80,9 +80,9 @@ Before running with Docker, ensure you have:
 
 1. **Docker** installed (20.10+)
 2. **Docker Compose** installed (v2.0+)
-3. **Internet connection** for downloading workflow packages during build
+3. **Internet connection** for base images and build dependencies
 
-**Note**: No need to clone workflow packages locally - they are downloaded automatically during the Docker build process.
+**Note**: No need to clone workflow packages separately.
 
 ## Directory Structure
 
@@ -99,7 +99,7 @@ mt2mx/                              # This repository
 └── src/
 ```
 
-**Workflow packages are downloaded during build and stored in `/packages/swift-cbpr` inside the container.**
+**The bundled workflow package (or the package from `PACKAGE_URL`) is stored in `/packages/swift-cbpr` inside the container.**
 
 ## Usage
 

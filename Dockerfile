@@ -52,19 +52,18 @@ COPY ./mt2mx.config.json /app/mt2mx.config.json
 # Create directories for packages and config
 RUN mkdir -p /packages /app/config /var/log/mt2mx
 
-# Download and extract the SWIFT CBPR package
-# PACKAGE_URL should be passed as a build argument
+# Use the bundled package unless a package URL is provided
+COPY packages/swift-cbpr/ /packages/swift-cbpr/
 ARG PACKAGE_URL
 RUN if [ -n "${PACKAGE_URL}" ]; then \
-        curl -L -o /tmp/package.zip "${PACKAGE_URL}" && \
+        rm -rf /packages/swift-cbpr && \
+        curl -fL -o /tmp/package.zip "${PACKAGE_URL}" && \
         unzip /tmp/package.zip -d /packages && \
         rm /tmp/package.zip && \
         # Rename the extracted directory to match expected name
         (mv /packages/mt2mx-package-swift-cbpr* /packages/swift-cbpr || \
-         mv /packages/mt2mx-swift-cbpr-* /packages/swift-cbpr || \
-         true); \
-    else \
-        echo "Warning: PACKAGE_URL not provided, skipping package download"; \
+         mv /packages/mt2mx-swift-cbpr-* /packages/swift-cbpr) && \
+        test -f /packages/swift-cbpr/mt2mx-package.json; \
     fi
 
 # Change ownership to app user
