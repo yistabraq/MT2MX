@@ -43,16 +43,41 @@ jobs:
       - run: python -m pip install requests tabulate
       - name: Start services
         run: docker compose up -d --build --wait --wait-timeout 180
-      - name: Test MT103 scenarios
+      - name: Test all package scenarios
         run: |
-          python test/test_scenarios.py --package-path packages/swift-cbpr -m MT103 --export
-          jq -e '(.statistics.total // 0) > 0 and .statistics.generation_success == .statistics.total and .statistics.validation_success == .statistics.total and .statistics.transformation_success == .statistics.total' test/logs/test_results_*.json
+          index=packages/swift-cbpr/scenarios/index.json
+          output=$(mktemp)
+          trap 'rm -f "$output"' EXIT
+          failed=0
+
+          for direction in outgoing incoming; do
+            if [[ "$direction" == outgoing ]]; then
+              option=--all-mt
+            else
+              option=--all-mx
+            fi
+            expected=$(jq -er --arg direction "$direction" '.[$direction] | arrays | length | select(. > 0)' "$index")
+            if ! python test/test_scenarios.py --package-path packages/swift-cbpr "$option" --export | tee "$output"; then
+              failed=1
+            fi
+            report=$(sed -n 's/^Results exported to: //p' "$output" | tail -n 1)
+            if [[ -z "$report" || ! -f "$report" ]]; then
+              echo "Missing scenario report for $direction" >&2
+              failed=1
+              continue
+            fi
+            cp "$report" "test/logs/functional-$direction.json"
+            if ! jq -e --argjson expected "$expected" '.statistics.total == $expected and .statistics.generation_success == $expected and .statistics.validation_success == $expected and .statistics.transformation_success == $expected' "test/logs/functional-$direction.json"; then
+              failed=1
+            fi
+          done
+          exit "$failed"
       - name: Upload scenario results
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: functional-test-results
-          path: test/logs/test_results_*.json
+          path: test/logs/functional-*.json
           if-no-files-found: warn
       - name: Show service logs on failure
         if: failure()
