@@ -43,6 +43,7 @@
                     "CdtTrfTxInf": {
                         "PmtId": {"EndToEndId": {"fake": ["uuid"]}, "UETR": {"fake": ["uuid"]}},
                         "Amt": {"InstdAmt": {"@Ccy": {"var": "currency"}, "$value": {"var": "amount"}}},
+                        "ChrgBr": "SHAR",
                         "CdtrAgt": {"FinInstnId": {"BICFI": {"var": "receiver_bic"}}},
                         "Cdtr": {"Nm": {"var": "creditor"}}
                     }
