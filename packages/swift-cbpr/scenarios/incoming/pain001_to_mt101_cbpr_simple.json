@@ -41,7 +41,7 @@
                     "DbtrAcct": {"Id": {"Othr": {"Id": {"cat": ["ACC", {"fake": ["i64", 100000, 999999]}]}}}},
                     "DbtrAgt": {"FinInstnId": {"BICFI": {"var": "sender_bic"}}},
                     "CdtTrfTxInf": {
-                        "PmtId": {"EndToEndId": {"fake": ["uuid"]}},
+                        "PmtId": {"EndToEndId": {"fake": ["uuid"]}, "UETR": {"fake": ["uuid"]}},
                         "Amt": {"InstdAmt": {"@Ccy": {"var": "currency"}, "$value": {"var": "amount"}}},
                         "CdtrAgt": {"FinInstnId": {"BICFI": {"var": "receiver_bic"}}},
                         "Cdtr": {"Nm": {"var": "creditor"}}
