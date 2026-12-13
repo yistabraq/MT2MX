@@ -23,28 +23,28 @@
                         {
                             "path": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.GrpHdr",
                             "logic": { "and": [
-                                {"var": "MsgId"},
-                                {"var": "CreDtTm"},
-                                {"!=": [{"var": "MsgId"}, "NOTPROVIDED"]}
+                                {"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.GrpHdr.MsgId"},
+                                {"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.GrpHdr.CreDtTm"},
+                                {"!=": [{"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.GrpHdr.MsgId"}, "NOTPROVIDED"]}
                             ]},
                             "message": "POSTC001: Missing mandatory Group Header fields"
                         },
                         {
                             "path": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0",
                             "logic": { "and": [
-                                {"var": "Id"},
-                                {"var": "CreDtTm"},
-                                {"var": "Acct"}
+                                {"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Id"},
+                                {"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.CreDtTm"},
+                                {"!!": {"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Acct"}}
                             ]},
                             "message": "POSTC001: Missing mandatory Notification fields"
                         },
                         {
                             "path": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry.0",
                             "logic": { "and": [
-                                {"var": "NtryRef"},
-                                {"var": "Amt"},
-                                {"==": [{"var": "CdtDbtInd"}, "CRDT"]},
-                                {"==": [{"var": "Sts.Cd"}, "BOOK"]}
+                                {"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry.0.NtryRef"},
+                                {"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry.0.Amt"},
+                                {"==": [{"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry.0.CdtDbtInd"}, "CRDT"]},
+                                {"==": [{"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry.0.Sts.Cd"}, "BOOK"]}
                             ]},
                             "message": "POSTC001: Missing mandatory Entry fields or incorrect credit indicator"
                         }
@@ -63,18 +63,18 @@
                         {
                             "path": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Acct",
                             "logic": { "and": [
-                                {"var": "Id.Othr.Id"},
-                                {"var": "Ccy"},
-                                {"!=": [{"var": "Id.Othr.Id"}, "NOTPROVIDED"]},
-                                {"!=": [{"var": "Ccy"}, ""]}
+                                {"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Acct.Id.Othr.Id"},
+                                {"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Acct.Ccy"},
+                                {"!=": [{"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Acct.Id.Othr.Id"}, "NOTPROVIDED"]},
+                                {"!=": [{"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Acct.Ccy"}, ""]}
                             ]},
                             "message": "POSTC002: Account must have valid identification and currency"
                         },
                         {
                             "path": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Acct",
                             "logic": { "if": [
-                                {"var": "Svcr.FinInstnId.BICFI"},
-                                {"!=": [{"var": "Svcr.FinInstnId.BICFI"}, "NOTPROVIDED"]},
+                                {"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Acct.Svcr.FinInstnId.BICFI"},
+                                {"!=": [{"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Acct.Svcr.FinInstnId.BICFI"}, "NOTPROVIDED"]},
                                 true
                             ]},
                             "message": "POSTC002: Account servicer must have valid BIC"
@@ -94,12 +94,12 @@
                         {
                             "path": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry.0",
                             "logic": { "if": [
-                                {"var": "NtryDtls.0.TxDtls.0"},
+                                {"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry.0.NtryDtls.0.TxDtls.0"},
                                 { "and": [
-                                    {"var": "NtryDtls.0.TxDtls.0.Refs"},
-                                    {"==": [{"var": "NtryDtls.0.TxDtls.0.CdtDbtInd"}, "CRDT"]},
-                                    {"var": "NtryDtls.0.TxDtls.0.Amt"},
-                                    {"==": [{"var": "NtryDtls.0.TxDtls.0.Amt.@Ccy"}, {"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry.0.Amt.@Ccy"}]}
+                                    {"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry.0.NtryDtls.0.TxDtls.0.Refs"},
+                                    {"==": [{"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry.0.NtryDtls.0.TxDtls.0.CdtDbtInd"}, "CRDT"]},
+                                    {"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry.0.NtryDtls.0.TxDtls.0.Amt"},
+                                    {"==": [{"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry.0.NtryDtls.0.TxDtls.0.Amt.@Ccy"}, {"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry.0.Amt.@Ccy"}]}
                                 ]},
                                 true
                             ]},
@@ -120,18 +120,18 @@
                         {
                             "path": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry.0",
                             "logic": { "and": [
-                                {"var": "ValDt.Dt"},
-                                {"!=": [{"var": "ValDt.Dt"}, "9999-12-31"]}
+                                {"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry.0.ValDt.Dt"},
+                                {"!=": [{"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry.0.ValDt.Dt"}, "9999-12-31"]}
                             ]},
                             "message": "POSTC004: Value date must be present and valid"
                         },
                         {
                             "path": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry.0",
                             "logic": { "if": [
-                                {"var": "BookgDt.DtTm"},
+                                {"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry.0.BookgDt.DtTm"},
                                 { "or": [
-                                    {"!=": [{"var": "BookgDt.DtTm"}, "9999-12-31T00:00:00+00:00"]},
-                                    {"==": [{"var": "BookgDt.DtTm"}, "9999-12-31T00:00:00+00:00"]}
+                                    {"!=": [{"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry.0.BookgDt.DtTm"}, "9999-12-31T00:00:00+00:00"]},
+                                    {"==": [{"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry.0.BookgDt.DtTm"}, "9999-12-31T00:00:00+00:00"]}
                                 ]},
                                 true
                             ]},
@@ -168,7 +168,7 @@
                                 {"var": "data.SwiftMT.fields.21.reference"},
                                 { "and": [
                                     {"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry.0.NtryDtls.0.TxDtls.0.Refs.EndToEndId"},
-                                    {"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry.0.NtryDtls.0.TxDtls.0.Refs.InstrId"}
+                                    {"!!": {"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry.0.NtryDtls.0.TxDtls.0.Refs.InstrId"}}
                                 ]},
                                 true
                             ]},
@@ -189,8 +189,8 @@
                         {
                             "path": "data",
                             "logic": { "and": [
-                                {"==": [{"var": "AppHdr.BizSvc"}, "swift.cbprplus.02"]},
-                                {"==": [{"var": "AppHdr.MsgDefIdr"}, "camt.054.001.08"]}
+                                {"==": [{"var": "data.MxEnvelope.AppHdr.BizSvc"}, "swift.cbprplus.02"]},
+                                {"==": [{"var": "data.MxEnvelope.AppHdr.MsgDefIdr"}, "camt.054.001.08"]}
                             ]},
                             "message": "POSTC006: Invalid CBPR+ service or message definition identifier"
                         },
@@ -199,8 +199,8 @@
                             "logic": { "if": [
                                 {"var": "data.SwiftMT.user_header.unique_end_to_end_reference"},
                                 { "if": [
-                                    {"var": "Ntry.0.NtryDtls.0.TxDtls.0.Refs.UETR"},
-                                    {"==": [{"var": "Ntry.0.NtryDtls.0.TxDtls.0.Refs.UETR"}, {"var": "data.SwiftMT.user_header.unique_end_to_end_reference"}]},
+                                    {"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry.0.NtryDtls.0.TxDtls.0.Refs.UETR"},
+                                    {"==": [{"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry.0.NtryDtls.0.TxDtls.0.Refs.UETR"}, {"var": "data.SwiftMT.user_header.unique_end_to_end_reference"}]},
                                     false
                                 ]},
                                 true
@@ -251,10 +251,10 @@
                                     {"var": "data.SwiftMT.fields.50F"},
                                     {"var": "data.SwiftMT.fields.50K"}
                                 ]},
-                                { "or": [
+                                {"!!": { "or": [
                                     {"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry.0.NtryDtls.0.TxDtls.0.RltdPties.Cdtr"},
                                     {"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry.0.NtryDtls.0.TxDtls.0.RltdPties.CdtrAcct"}
-                                ]},
+                                ]}},
                                 true
                             ]},
                             "message": "POSTC008: Field 50 (Ordering Customer) not properly mapped"
@@ -266,10 +266,10 @@
                                     {"var": "data.SwiftMT.fields.52A"},
                                     {"var": "data.SwiftMT.fields.52D"}
                                 ]},
-                                { "or": [
+                                {"!!": { "or": [
                                     {"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry.0.NtryDtls.0.TxDtls.0.RltdPties.CdtrAgt"},
                                     {"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry.0.NtryDtls.0.TxDtls.0.RltdAgts.CdtrAgt"}
-                                ]},
+                                ]}},
                                 true
                             ]},
                             "message": "POSTC008: Field 52 (Ordering Institution) not properly mapped"
@@ -313,10 +313,10 @@
                         {
                             "path": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry.0",
                             "logic": { "and": [
-                                {"==": [{"var": "CdtDbtInd"}, "CRDT"]},
-                                {"==": [{"var": "Sts.Cd"}, "BOOK"]},
-                                {"var": "BkTxCd.Prtry.Cd"},
-                                {"var": "BkTxCd.Prtry.Issr"}
+                                {"==": [{"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry.0.CdtDbtInd"}, "CRDT"]},
+                                {"==": [{"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry.0.Sts.Cd"}, "BOOK"]},
+                                {"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry.0.BkTxCd.Prtry.Cd"},
+                                {"!!": {"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry.0.BkTxCd.Prtry.Issr"}}
                             ]},
                             "message": "POSTC010: Entry must be marked as booked credit with proper bank transaction code"
                         }
