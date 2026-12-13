@@ -34,17 +34,17 @@
                             "logic": { "and": [
                                 {"exists": ["data", "MxEnvelope", "Document", "BkToCstmrDbtCdtNtfctn", "Ntfctn"]},
                                 {"==": [{"length": {"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn"}}, 1]},
-                                {"exists": ["data", "MxEnvelope", "Document", "BkToCstmrDbtCdtNtfctn", "Ntfctn", "0", "Id"]},
-                                {"exists": ["data", "MxEnvelope", "Document", "BkToCstmrDbtCdtNtfctn", "Ntfctn", "0", "CreDtTm"]},
-                                {"exists": ["data", "MxEnvelope", "Document", "BkToCstmrDbtCdtNtfctn", "Ntfctn", "0", "Acct"]}
+                                {"!!": {"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Id"}},
+                                {"!!": {"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.CreDtTm"}},
+                                {"!!": {"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Acct"}}
                             ]},
                             "message": "Notification structure is invalid or missing mandatory fields"
                         },
                         {
                             "logic": { "and": [
-                                {"exists": ["data", "MxEnvelope", "Document", "BkToCstmrDbtCdtNtfctn", "Ntfctn", "0", "Acct", "Id"]},
-                                {"exists": ["data", "MxEnvelope", "Document", "BkToCstmrDbtCdtNtfctn", "Ntfctn", "0", "Acct", "Ccy"]},
-                                {"exists": ["data", "MxEnvelope", "Document", "BkToCstmrDbtCdtNtfctn", "Ntfctn", "0", "Acct", "Svcr"]},
+                                {"!!": {"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Acct.Id"}},
+                                {"!!": {"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Acct.Ccy"}},
+                                {"!!": {"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Acct.Svcr"}},
                                 {"!=": [{"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Acct.Ccy"}, ""]}
                             ]},
                             "message": "Account information is missing mandatory fields"
@@ -64,10 +64,10 @@
                         {
                             "path": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry",
                             "logic": { "and": [
-                                {"exists": ["data", "MxEnvelope", "Document", "BkToCstmrDbtCdtNtfctn", "Ntfctn", "0", "Ntry"]},
+                                {"!!": {"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry"}},
                                 {"==": [{"length": {"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry"}}, 1]},
-                                {"exists": ["data", "MxEnvelope", "Document", "BkToCstmrDbtCdtNtfctn", "Ntfctn", "0", "Ntry", "0", "NtryRef"]},
-                                {"exists": ["data", "MxEnvelope", "Document", "BkToCstmrDbtCdtNtfctn", "Ntfctn", "0", "Ntry", "0", "Amt"]},
+                                {"!!": {"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry.0.NtryRef"}},
+                                {"!!": {"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry.0.Amt"}},
                                 {"==": [{"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry.0.CdtDbtInd"}, "DBIT"]},
                                 {"==": [{"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry.0.Sts.Cd"}, "BOOK"]}
                             ]},
@@ -88,10 +88,9 @@
                         {
                             "path": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry.0",
                             "logic": { "and": [
-                                {"exists": ["data", "MxEnvelope", "Document", "BkToCstmrDbtCdtNtfctn", "Ntfctn", "0", "Ntry", "0", "Amt", "@Ccy"]},
-                                {"exists": ["data", "MxEnvelope", "Document", "BkToCstmrDbtCdtNtfctn", "Ntfctn", "0", "Ntry", "0", "Amt", "$value"]},
+                                {"!!": {"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry.0.Amt.@Ccy"}},
                                 {">": [{"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry.0.Amt.$value"}, 0]},
-                                {"exists": ["data", "MxEnvelope", "Document", "BkToCstmrDbtCdtNtfctn", "Ntfctn", "0", "Ntry", "0", "ValDt"]}
+                                {"!!": {"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry.0.ValDt"}}
                             ]},
                             "message": "POSTC005: Entry amount or value date is invalid"
                         }
@@ -114,7 +113,7 @@
                                 {"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry.0.NtryDtls.0.TxDtls"},
                                 {"==": [{"length": {"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry.0.NtryDtls.0.TxDtls"}}, 1]},
                                 {"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry.0.NtryDtls.0.TxDtls.0.Refs"},
-                                {"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry.0.NtryDtls.0.TxDtls.0.Amt"}
+                                {"!!": {"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry.0.NtryDtls.0.TxDtls.0.Amt"}}
                             ]},
                             "message": "POSTC006: Transaction details structure is invalid"
                         }
@@ -198,10 +197,10 @@
                     "rules": [
                         {
                             "path": "data",
-                            "logic": { "or": [
+                            "logic": {"!!": { "or": [
                                 {"!": {"var": "data.SwiftMT.fields.52"}},
                                 {"var": "data.MxEnvelope.Document.BkToCstmrDbtCdtNtfctn.Ntfctn.0.Ntry.0.NtryDtls.0.TxDtls.0.RltdPties.DbtrAgt"}
-                            ]},
+                            ]}},
                             "message": "POSTC010: Field 52 (Ordering Institution) present but not mapped to related parties"
                         }
                     ]

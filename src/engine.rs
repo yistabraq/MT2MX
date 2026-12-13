@@ -384,4 +384,134 @@ mod tests {
         assert_eq!(customer["name_and_address"][0], json!("A".repeat(35)));
         assert!(!customer["account"].as_str().unwrap().starts_with('/'));
     }
+
+    #[test]
+    fn notification_postconditions_validate_mapped_arrays() {
+        let engine = DataLogic::new();
+        for (workflow, indicator) in [
+            (
+                include_str!("../packages/swift-cbpr/transform/outgoing/MT900/postcondition.json"),
+                "DBIT",
+            ),
+            (
+                include_str!("../packages/swift-cbpr/transform/outgoing/MT910/postcondition.json"),
+                "CRDT",
+            ),
+        ] {
+            let workflow: Value = serde_json::from_str(workflow).unwrap();
+            let mut context = json!({
+                "data": {
+                    "SwiftMT": {"fields": {}},
+                    "MxEnvelope": {
+                        "AppHdr": {"BizSvc": "swift.cbprplus.02", "MsgDefIdr": "camt.054.001.08"},
+                        "Document": {"BkToCstmrDbtCdtNtfctn": {
+                            "GrpHdr": {"MsgId": "ref", "CreDtTm": "date", "MsgRcpt": {"Nm": "recipient"}},
+                            "Ntfctn": [{
+                                "Id": "ref", "CreDtTm": "date",
+                                "Acct": {"Id": {"Othr": {"Id": "account"}}, "Ccy": "USD", "Svcr": {"FinInstnId": {"BICFI": "bank"}}},
+                                "Ntry": [{
+                                    "NtryRef": "ref", "Amt": {"@Ccy": "USD", "$value": 100},
+                                    "CdtDbtInd": indicator, "Sts": {"Cd": "BOOK"},
+                                    "ValDt": {"Dt": "2026-01-01"},
+                                    "BkTxCd": {"Prtry": {"Cd": "code", "Issr": "issuer"}},
+                                    "NtryDtls": [{"TxDtls": [{
+                                        "Refs": {"MsgId": "ref", "AcctSvcrRef": "ref"},
+                                        "Amt": {"@Ccy": "USD", "$value": 100},
+                                        "CdtDbtInd": indicator
+                                    }]}]
+                                }]
+                            }]
+                        }}
+                    }
+                }
+            });
+            if indicator == "CRDT" {
+                context["data"]["SwiftMT"] = json!({
+                    "user_header": {"unique_end_to_end_reference": "uetr"},
+                    "fields": {
+                        "20": {"reference": "ref"}, "21": {"reference": "related"},
+                        "32A": {"amount": 100, "currency": "USD"},
+                        "50K": {"name_and_address": ["customer"]},
+                        "52A": {"bic": "bank"}, "72": {"information": ["details"]}
+                    }
+                });
+                let transaction = &mut context["data"]["MxEnvelope"]["Document"]["BkToCstmrDbtCdtNtfctn"]
+                    ["Ntfctn"][0]["Ntry"][0]["NtryDtls"][0]["TxDtls"][0];
+                transaction["Refs"]["InstrId"] = json!("related");
+                transaction["Refs"]["EndToEndId"] = json!("related");
+                transaction["Refs"]["UETR"] = json!("uetr");
+                transaction["RltdPties"] = json!({"Cdtr": {"Nm": "customer"}, "CdtrAgt": {"FinInstnId": {"BICFI": "bank"}}});
+                transaction["AddtlTxInf"] = json!("details");
+            }
+
+            for task in workflow["tasks"].as_array().unwrap() {
+                for rule in task["function"]["input"]["rules"].as_array().unwrap() {
+                    let result = engine
+                        .evaluate_owned(&engine.compile(&rule["logic"]).unwrap(), context.clone())
+                        .unwrap();
+                    assert_eq!(result, json!(true), "{}", rule["message"]);
+                }
+            }
+
+            context["data"]["MxEnvelope"]["Document"]["BkToCstmrDbtCdtNtfctn"]["Ntfctn"][0]["Ntry"]
+                [0]["CdtDbtInd"] = json!("wrong");
+            let rules = workflow["tasks"][if indicator == "DBIT" { 1 } else { 0 }]
+                ["function"]["input"]["rules"]
+                .as_array()
+                .unwrap();
+            let rule = if indicator == "DBIT" {
+                &rules[0]
+            } else {
+                &rules[2]
+            };
+            assert_ne!(
+                engine
+                    .evaluate_owned(&engine.compile(&rule["logic"]).unwrap(), context)
+                    .unwrap(),
+                json!(true)
+            );
+        }
+    }
+
+    #[test]
+    fn mt202_uses_one_detector_for_all_methods() {
+        let index: Value =
+            serde_json::from_str(include_str!("../packages/swift-cbpr/transform/index.json"))
+                .unwrap();
+        let paths = index["workflows"].as_array().unwrap();
+        for path in [
+            "outgoing/MT202REJT/method-detection.json",
+            "outgoing/MT202RETN/method-detection.json",
+        ] {
+            assert!(!paths.iter().any(|entry| entry["path"] == path));
+        }
+        assert!(
+            paths
+                .iter()
+                .any(|entry| entry["path"] == "outgoing/MT202/method-detection.json")
+        );
+
+        let detector: Value = serde_json::from_str(include_str!(
+            "../packages/swift-cbpr/transform/outgoing/MT202/method-detection.json"
+        ))
+        .unwrap();
+        let logic = &detector["tasks"][0]["function"]["input"]["mappings"][0]["logic"];
+        let engine = DataLogic::new();
+        let compiled = engine.compile(logic).unwrap();
+        for (information, flag, method) in [
+            ("ordinary", "", "normal"),
+            ("ordinary", "COV", "cover"),
+            ("/REJT/reason", "", "reject"),
+            ("/RETN/reason", "", "return"),
+        ] {
+            let context = json!({"data": {"SwiftMT": {
+                "fields": {"72": {"information": [information]}},
+                "user_header": {"validation_flag": flag}
+            }}});
+            assert_eq!(
+                engine.evaluate_owned(&compiled, context).unwrap(),
+                json!(method)
+            );
+        }
+    }
 }
